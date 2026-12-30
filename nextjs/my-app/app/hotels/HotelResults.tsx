@@ -18,7 +18,7 @@ const FILTERS = ["city", "checkIn", "checkOut", "guests", "minPrice", "maxPrice"
 export default function HotelResults() {
   const { get, setFilters, pick } = useFilters();
   const query = pick(FILTERS).toString();
-  const { data, error, reload } = useApi<Page<Hotel>>(`/hotels?${query}`);
+  const { data, error, reload } = useApi<Page<Hotel>>(`/hotels?${query}`, 30000);
   const ratingOf = useRatings("HOTEL", data?.items.map((hotel) => hotel.id) ?? []);
   const hasFilters = Boolean(get("stars") || get("minPrice") || get("maxPrice"));
 

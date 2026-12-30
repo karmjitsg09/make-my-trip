@@ -5,6 +5,7 @@ import { ErrorBox, Loading } from "../../../components/Messages";
 import { useApi } from "../../../lib/hooks";
 import type { Flight } from "../../../lib/types";
 import FlightForm from "../FlightForm";
+import StatusForm from "../StatusForm";
 
 export default function EditFlightPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -15,6 +16,7 @@ export default function EditFlightPage({ params }: { params: Promise<{ id: strin
       {error && <ErrorBox error={error} onRetry={reload} />}
       {!error && !data && <Loading text="Loading flight…" />}
       {data && <FlightForm flight={data} />}
+      {data && <StatusForm flightId={id} />}
     </div>
   );
 }

@@ -2,7 +2,10 @@ package com.makemytrip.demo.controllers;
 
 import com.makemytrip.demo.dto.FlightRequest;
 import com.makemytrip.demo.dto.FlightResponse;
+import com.makemytrip.demo.dto.FlightStatusResponse;
+import com.makemytrip.demo.dto.StatusUpdateRequest;
 import com.makemytrip.demo.services.FlightServices;
+import com.makemytrip.demo.services.FlightStatusServices;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -20,9 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminFlightController {
 
     private final FlightServices flightServices;
+    private final FlightStatusServices flightStatusServices;
 
-    public AdminFlightController(FlightServices flightServices) {
+    public AdminFlightController(FlightServices flightServices, FlightStatusServices flightStatusServices) {
         this.flightServices = flightServices;
+        this.flightStatusServices = flightStatusServices;
     }
 
     @PostMapping
@@ -34,6 +39,12 @@ public class AdminFlightController {
     @PutMapping("/{id}")
     public FlightResponse update(@PathVariable String id, @Valid @RequestBody FlightRequest request) {
         return flightServices.update(id, request);
+    }
+
+    // Everyone who tracks the flight gets this as a notification.
+    @PostMapping("/{id}/status")
+    public FlightStatusResponse addUpdate(@PathVariable String id, @Valid @RequestBody StatusUpdateRequest request) {
+        return flightStatusServices.addUpdate(id, request);
     }
 
     @PatchMapping("/{id}/activate")

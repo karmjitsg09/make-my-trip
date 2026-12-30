@@ -90,7 +90,7 @@ export default function FlightForm({ flight }: { flight?: Flight }) {
               </option>
             ))}
           </SelectField>
-          <Field label="Price (₹)" name={`cabins[${i}].price`} type="number" step="0.01" defaultValue={flight?.cabins[row]?.price} error={error} />
+          <Field label="Standard price (₹)" name={`cabins[${i}].price`} type="number" step="0.01" defaultValue={flight?.cabins[row]?.standardPrice} error={error} />
           <Field label="Total seats" name={`cabins[${i}].totalSeats`} type="number" defaultValue={flight?.cabins[row]?.totalSeats} error={error} />
           {rows.length > 1 && (
             <button type="button" className="btn btn-plain sm:col-span-3 sm:justify-self-start" onClick={() => setRows(rows.filter((r) => r !== row))}>

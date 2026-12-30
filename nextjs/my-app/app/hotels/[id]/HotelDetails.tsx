@@ -8,10 +8,12 @@ import HotelPicture from "../../components/HotelPicture";
 import { ErrorBox, Loading } from "../../components/Messages";
 import { RatingLink } from "../../components/Rating";
 import Reviews from "../../components/Reviews";
-import { addDays, day, plural, rupees } from "../../lib/format";
+import RoomCard from "../../components/RoomCard";
+import { addDays, day, plural } from "../../lib/format";
 import { useApi, useToday } from "../../lib/hooks";
-import type { Hotel, Page, RoomType } from "../../lib/types";
+import type { Hotel, RoomOffer } from "../../lib/types";
 import { useFilters } from "../../lib/useFilters";
+import { usePreferences } from "../../lib/usePreferences";
 import { useRatings } from "../../lib/useRatings";
 
 export default function HotelDetails({ id }: { id: string }) {
@@ -31,18 +33,16 @@ export default function HotelDetails({ id }: { id: string }) {
     if (loaded && window.location.hash === "#reviews") document.getElementById("reviews")?.scrollIntoView();
   }, [loaded]);
 
-  // Searching with dates leaves out full rooms, so it tells us which rooms are free.
-  const freeQuery = hotel && today ? new URLSearchParams({ city: hotel.city, checkIn, checkOut, size: "50" }) : null;
-  const free = useApi<Page<Hotel>>(freeQuery ? `/hotels?${freeQuery}` : null);
-  const freeRooms = free.data?.items.find((item) => item.id === id)?.roomTypes.map((room) => room.name) ?? [];
+  // Asked again every few seconds, so prices and free rooms stay up to date.
+  const offers = useApi<RoomOffer[]>(today ? `/hotels/${encodeURIComponent(id)}/rooms?${new URLSearchParams({ checkIn, checkOut })}` : null, 10000);
+  const { preferences } = usePreferences();
 
   if (error) return <ErrorBox error={error} onRetry={reload} />;
   if (!hotel) return <Loading text="Loading hotel…" />;
 
-  function roomAction(room: RoomType) {
-    if (free.error) return <p className="text-sm text-danger">Choose different dates</p>;
-    if (!free.data) return <p className="text-sm text-muted">Checking dates…</p>;
-    if (!freeRooms.includes(room.name)) return <p className="font-semibold text-danger">Full on these dates</p>;
+  function roomAction(room: RoomOffer) {
+    if (room.freeRooms === 0) return <p className="font-semibold text-danger">Full on these dates</p>;
+    if (room.freeRooms < rooms) return <p className="text-sm font-semibold text-danger">Not enough rooms on these dates</p>;
     if (guests > room.capacity * rooms) {
       return <p className="text-sm font-semibold text-danger">Too small for {plural(guests, "guest")}. Add another room.</p>;
     }
@@ -114,27 +114,17 @@ export default function HotelDetails({ id }: { id: string }) {
           {day(checkIn)} to {day(checkOut)}
         </p>
       )}
-      {free.error && (
+      {offers.error && (
         <div className="mt-3">
-          <ErrorBox error={free.error} />
+          <ErrorBox error={offers.error} />
         </div>
       )}
-      <ul className="mt-3 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {hotel.roomTypes.map((room) => (
-          <li key={room.name} className="card flex flex-col overflow-hidden">
-            <HotelPicture src={room.images?.[0]} alt={`Drawing of the ${room.name} room`} className="h-40 w-full" />
-            <div className="flex flex-1 flex-col gap-3 p-5">
-              <div>
-                <h3 className="text-lg font-bold">{room.name}</h3>
-                <p className="text-sm text-muted">Fits up to {plural(room.capacity, "guest")}</p>
-              </div>
-              <p>
-                <strong className="text-xl tabular-nums">{rupees(room.pricePerNight)}</strong>{" "}
-                <span className="text-sm text-muted">a room, each night</span>
-              </p>
-              <div className="mt-auto grid">{roomAction(room)}</div>
-            </div>
-          </li>
+      {!offers.error && !offers.data && <Loading text="Checking dates…" />}
+      <ul className="mt-3 grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {offers.data?.map((offer) => (
+          <RoomCard key={offer.name} offer={offer} usual={offer.name === preferences.roomTypeName}>
+            {roomAction(offer)}
+          </RoomCard>
         ))}
       </ul>
 

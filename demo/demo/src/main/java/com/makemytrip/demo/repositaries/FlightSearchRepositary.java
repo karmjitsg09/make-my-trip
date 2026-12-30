@@ -35,6 +35,19 @@ public class FlightSearchRepositary {
         return mongoTemplate.find(query, Flight.class);
     }
 
+    public List<Flight> findAllMatching(FlightSearchRequest request) {
+        return mongoTemplate.find(new Query(filters(request, Instant.now())).with(sort(request.sort())), Flight.class);
+    }
+
+    // number is empty or the start of a flight number, already checked to be letters and digits only.
+    public List<Flight> findBetween(Instant from, Instant to, String number) {
+        Criteria criteria = Criteria.where("active").is(true).and("departureTime").gte(from).lt(to);
+        if (!number.isEmpty()) {
+            criteria = criteria.and("flightNumber").regex("^" + number);
+        }
+        return mongoTemplate.find(new Query(criteria).with(sort("departure")).limit(100), Flight.class);
+    }
+
     public long count(FlightSearchRequest request) {
         return mongoTemplate.count(new Query(filters(request, Instant.now())), Flight.class);
     }

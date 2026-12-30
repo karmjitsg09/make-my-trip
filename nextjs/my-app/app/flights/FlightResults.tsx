@@ -11,6 +11,7 @@ import { CABIN_NAMES, plural } from "../lib/format";
 import { useApi } from "../lib/hooks";
 import type { CabinType, Flight, Page } from "../lib/types";
 import { useFilters } from "../lib/useFilters";
+import { usePreferences } from "../lib/usePreferences";
 import { useRatings } from "../lib/useRatings";
 
 const FILTERS = ["from", "to", "date", "passengers", "cabin", "minPrice", "maxPrice", "sort", "page"];
@@ -18,8 +19,9 @@ const FILTERS = ["from", "to", "date", "passengers", "cabin", "minPrice", "maxPr
 export default function FlightResults() {
   const { get, setFilters, pick } = useFilters();
   const query = pick(FILTERS).toString();
-  const { data, error, reload } = useApi<Page<Flight>>(`/flights?${query}`);
+  const { data, error, reload } = useApi<Page<Flight>>(`/flights?${query}`, 30000);
   const ratingOf = useRatings("FLIGHT", data?.items.map((flight) => flight.flightNumber) ?? []);
+  const { preferences } = usePreferences();
   const hasFilters = Boolean(get("cabin") || get("minPrice") || get("maxPrice"));
 
   return (
@@ -82,6 +84,7 @@ export default function FlightResults() {
                     key={flight.id}
                     flight={flight}
                     rating={ratingOf(flight.flightNumber)}
+                    usualCabin={preferences.cabinType}
                     seats={Number(get("passengers")) || 1}
                     cabin={(get("cabin") as CabinType) || undefined}
                   />

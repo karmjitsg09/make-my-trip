@@ -1,4 +1,4 @@
-import type { Booking, BookingStatus, CabinType, CancelReason, FlagReason, Refund } from "./types";
+import type { Booking, BookingStatus, CabinType, CancelReason, FlagReason, FlightStatus, Refund } from "./types";
 
 const INDIA = "Asia/Kolkata";
 
@@ -44,6 +44,10 @@ export function addDays(isoDay: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+export function nightsBetween(checkIn: string, checkOut: string): number {
+  return Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86400000);
+}
+
 // For <input type="datetime-local">, which has no time zone. We always mean India time.
 export function toIndiaInput(iso: string): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: INDIA, dateStyle: "short", timeStyle: "short" })
@@ -59,6 +63,15 @@ export const CABIN_NAMES: Record<CabinType, string> = {
   ECONOMY: "Economy",
   PREMIUM_ECONOMY: "Premium economy",
   BUSINESS: "Business",
+};
+
+export const STATUS_STYLES: Record<FlightStatus, string> = {
+  SCHEDULED: "bg-good-soft text-good",
+  DELAYED: "bg-danger-soft text-danger",
+  BOARDING: "bg-marigold-soft text-[#6b4700]",
+  DEPARTED: "bg-mist text-peacock",
+  LANDED: "bg-[#e8ecec] text-muted",
+  CANCELLED: "bg-danger-soft text-danger",
 };
 
 export const CANCEL_REASONS: Record<CancelReason, string> = {

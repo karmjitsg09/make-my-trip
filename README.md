@@ -12,11 +12,16 @@ An internship project: a travel booking site inspired by MakeMyTrip.
 - Flight and hotel bookings with 10-minute seat/room holds and automatic expiry
 - Razorpay TEST mode payments (with server-side signature checks) or Demo payment fallback
 - Reviews of hotels and flights with stars, photos, replies, helpful votes and reports that an admin checks
+- Seat maps, seat and cabin upgrades, hotel rooms in 3D, and saved seat and room preferences
+- Prices that change with holidays and demand, a price history graph and price freeze
+- Live flight status from our own practice feed, with delay reasons, new arrival times and notifications
+- Recommendations with a reason for each one, which learn from "Helpful" and "Not for me"
+- Users can edit their profile, and admins can search the users
 - Automated tests
 - Website for phones, tablets and computers: search, results, hotel pages, login, booking, demo payment, my trips and profile
 - Admin pages to manage flights and hotels and see all bookings
 
-The six extra internship features are still being built.
+All six extra internship features are built. The site is not online yet. [DEPLOY.md](DEPLOY.md) explains how to put it online.
 
 ## Built with
 - Backend: Java 17, Spring Boot 4.1, Spring Security, MongoDB (`demo/demo`)
@@ -39,6 +44,7 @@ The six extra internship features are still being built.
 | `BOOKING_HOLD_MINUTES` | Optional. Minutes to hold seats/rooms for unpaid bookings (default `10`) |
 | `DEMO_REFUND_STEP_MINUTES` | Optional. Minutes between the steps of a demo refund (default `2`) |
 | `REVIEWS_ALLOW_UPCOMING` | Optional. `true` lets people review a paid booking before the trip, to show the project |
+| `PRICE_FREEZE_HOURS` | Optional. How long a frozen price lasts (default `24`). The website text says 24 hours, so change `PriceNotes.tsx` too |
 
 ## Run the website
 1. Install Node.js 20.9 or newer.
@@ -84,6 +90,47 @@ since it was sent; the bank itself does not tell us. Public holidays are not cou
 - An admin keeps or removes a reported review. A removed review is hidden and does not count in the rating.
 - With `DEMO_DATA=true`, made-up reviews are added and marked "Demo review".
 
+## Seats and rooms
+- The seat map is drawn from the number of seats in each cabin. A preferred seat costs ₹300 more and extra legroom ₹700.
+- One database update checks that the chosen seats are free and takes them, so two people can never get the same seat.
+- Seats and rooms come back when a booking is cancelled or not paid in time.
+- The seat map asks for news every 5 seconds and the room list every 10 seconds.
+- The 3D rooms are made with CSS only. They show the kind of room, not a photo of it.
+
+## Prices
+| Reason | Added to the standard price |
+|---|---|
+| Holiday or peak dates | 20% |
+| Summer season | 10% |
+| At least half of the seats or rooms are sold | 10% |
+| At least 80% are sold (instead of the 10%) | 25% |
+
+The dates are in `services/TravelCalendar.java` and the percentages in `application.properties`. The page always shows
+what was added and why. Hotel prices are worked out for each night.
+
+A user can freeze up to 3 prices for 24 hours. They then pay the frozen price or today's price, whichever is lower.
+A freeze keeps the price, not the seat. With `DEMO_DATA=true`, the older part of each price graph is made up; it is
+dashed and labelled as sample data.
+
+## Live flight status
+There is no real airline behind this. `services/FlightTimeline.java` works out the news of each flight from the clock:
+on time, delayed with a reason, boarding, departed, a new arrival time and landed. An admin can send their own update
+from the "Edit flight" page, and it then replaces the practice news.
+
+Paid flights are tracked by themselves. "Play a demo flight" shows a whole flight in about two minutes.
+Notifications arrive while the website is open in a browser tab, also when another tab is in front. They do not arrive
+when the website is closed; that needs a push service.
+
+## Recommendations
+`services/Recommender.java` gives each hotel and city points for:
+1. being like the places the user booked (more after a good review, less after a bad one)
+2. being chosen by travellers who share a trip with the user (collaborative filtering)
+3. being like the things the user marked as helpful or not
+4. its guest rating
+
+The reasons for the points are the text behind "Why this recommendation?". The points are worked out again on every
+visit, so each new booking, review or click changes the result.
+
 ## Make an admin
 Sign up on the website, then change that user's `role` from `USER` to `ADMIN` in the `Users` collection in MongoDB. Log out and in again to see the Admin link.
 
@@ -97,9 +144,22 @@ In `demo/demo`, run `.\mvnw.cmd test`. The tests do not use the real database.
 |---|---|---|
 | POST | `/user/signup` | Everyone |
 | POST | `/user/login` | Everyone |
-| GET | `/user/me` | Logged-in users |
+| GET, PUT | `/user/me` | Logged-in users |
+| GET, PUT | `/user/preferences` | Logged-in users |
+| GET | `/admin/users` | Admins |
 | GET | `/flights`, `/flights/{id}` | Everyone |
 | GET | `/hotels`, `/hotels/{id}` | Everyone |
+| GET | `/flights/{id}/seats`, `/hotels/{id}/rooms` | Everyone |
+| GET | `/flights/{id}/price-history`, `/hotels/{id}/price-history` | Everyone |
+| GET | `/flights/live`, `/flights/{id}/status` | Everyone |
+| GET, POST | `/price-freezes` | Logged-in users |
+| DELETE | `/price-freezes/{id}` | Logged-in users (own only) |
+| GET, POST | `/tracking` | Logged-in users |
+| POST | `/tracking/demo`, `/tracking/seen` | Logged-in users |
+| DELETE | `/tracking/{flightId}` | Logged-in users |
+| GET | `/recommendations` | Logged-in users |
+| POST, DELETE | `/recommendations/feedback` | Logged-in users |
+| POST | `/admin/flights/{id}/status` | Admins |
 | POST | `/admin/flights`, `/admin/hotels` | Admins |
 | PUT | `/admin/flights/{id}`, `/admin/hotels/{id}` | Admins |
 | PATCH | `/admin/flights/{id}/activate`, `/deactivate` (same for hotels) | Admins |

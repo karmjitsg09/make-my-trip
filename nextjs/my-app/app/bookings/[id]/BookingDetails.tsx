@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { BookingSummary, PriceTable, StatusBadge } from "../../components/BookingParts";
+import FlightStatusCard from "../../components/FlightStatusCard";
 import { ErrorBox, Loading } from "../../components/Messages";
+import PriceGraph from "../../components/PriceGraph";
 import RefundTracker from "../../components/RefundTracker";
 import { api } from "../../lib/api";
 import { canCancel, CANCEL_REASONS, day, shownStatus, time } from "../../lib/format";
 import { useApi, useNow } from "../../lib/hooks";
-import type { Booking, BookingReview } from "../../lib/types";
+import type { Booking, BookingReview, FlightStatusInfo } from "../../lib/types";
 
 const HEADINGS = {
   PENDING: "Your booking is waiting for payment",
@@ -25,6 +27,9 @@ export default function BookingDetails({ id }: { id: string }) {
   const paid = booking?.status === "CONFIRMED" || booking?.status === "COMPLETED";
   const { data: review } = useApi<BookingReview>(paid ? `${path}/review` : null);
 
+  const [showPrices, setShowPrices] = useState(false);
+  const { data: live } = useApi<FlightStatusInfo>(paid && booking.flightId ? `/flights/${booking.flightId}/status` : null, 15000);
+
   // While a refund is on its way, look for news every 15 seconds without reloading the page.
   const refundMoving = booking?.refund?.status === "PENDING" || booking?.refund?.status === "PROCESSED";
   useEffect(() => {
@@ -36,6 +41,9 @@ export default function BookingDetails({ id }: { id: string }) {
   if (error) return <div className="page"><ErrorBox error={error} onRetry={reload} /></div>;
   if (!booking || !now) return <div className="page"><Loading text="Loading your booking…" /></div>;
   const status = shownStatus(booking, now);
+  const historyPath = booking.type === "FLIGHT"
+    ? `/flights/${booking.flightId}/price-history?cabin=${booking.cabinType}`
+    : `/hotels/${booking.hotelId}/price-history?${new URLSearchParams({ room: booking.roomTypeName!, date: booking.checkIn! })}`;
 
   return (
     <div className="page max-w-2xl">
@@ -72,6 +80,18 @@ export default function BookingDetails({ id }: { id: string }) {
         </div>
       </div>
       <RefundTracker booking={booking} />
+      {live && status === "CONFIRMED" && (
+        <section className="mt-8">
+          <h2 className="mb-3 text-2xl font-bold">Live flight status</h2>
+          <FlightStatusCard flight={live} />
+        </section>
+      )}
+      <details className="card mt-5 p-5" onToggle={(event) => setShowPrices(event.currentTarget.open)}>
+        <summary className="link cursor-pointer">
+          See how the price {booking.type === "HOTEL" && "of the first night "}changed
+        </summary>
+        {showPrices && <div className="mt-4"><PriceGraph path={historyPath} /></div>}
+      </details>
       <div className="mt-5 flex flex-wrap gap-3">
         {status === "PENDING" && (
           <Link href={`/pay/${booking.id}`} className="btn btn-accent">

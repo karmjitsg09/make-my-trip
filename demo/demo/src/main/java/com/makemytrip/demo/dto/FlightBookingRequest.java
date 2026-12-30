@@ -24,6 +24,10 @@ public record FlightBookingRequest(
         @Max(value = 9, message = "Book at most 9 seats at once")
         Integer seatCount,
 
+        // Optional. The first seat is for the first traveller, and so on.
+        @Size(max = 9, message = "At most 9 seats are allowed")
+        List<@NotBlank(message = "Seat number is required") String> seats,
+
         @NotEmpty(message = "At least one traveller is required")
         @Size(max = 9, message = "At most 9 travellers are allowed")
         List<@Valid @NotNull(message = "Traveller details are required") TravellerRequest> travellers

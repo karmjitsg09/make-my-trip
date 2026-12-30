@@ -4,7 +4,10 @@ import com.makemytrip.demo.dto.HotelRequest;
 import com.makemytrip.demo.dto.HotelResponse;
 import com.makemytrip.demo.dto.HotelSearchRequest;
 import com.makemytrip.demo.dto.PageResponse;
+import com.makemytrip.demo.dto.PriceHistoryResponse;
+import com.makemytrip.demo.dto.RoomOfferResponse;
 import com.makemytrip.demo.models.Hotel;
+import com.makemytrip.demo.models.PriceQuote;
 import com.makemytrip.demo.models.RoomType;
 import com.makemytrip.demo.repositaries.FlightSearchRepositary;
 import com.makemytrip.demo.repositaries.HotelRepositary;
@@ -16,9 +19,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -33,15 +38,34 @@ public class HotelServices {
     private final HotelRepositary hotelRepositary;
     private final HotelSearchRepositary hotelSearch;
     private final RoomInventoryRepositary roomInventory;
+    private final PriceEngine priceEngine;
+    private final PriceHistoryServices priceHistory;
+
+    // One room type on certain dates, with what it costs now
+    record Stay(Hotel hotel, RoomType room, List<String> nights, Map<String, Integer> bookedRooms, PriceQuote quote) {
+        int freeRooms() {
+            // The rooms free for the whole stay depend on its busiest night.
+            int mostBooked = nights.stream().mapToInt(night -> bookedRooms.getOrDefault(night, 0)).max().orElse(0);
+            return Math.max(0, room.getTotalRooms() - mostBooked);
+        }
+
+        BigDecimal averageNight() {
+            return quote.price().divide(BigDecimal.valueOf(nights.size()), 2, RoundingMode.HALF_UP);
+        }
+    }
 
     public HotelServices(
             HotelRepositary hotelRepositary,
             HotelSearchRepositary hotelSearch,
-            RoomInventoryRepositary roomInventory
+            RoomInventoryRepositary roomInventory,
+            PriceEngine priceEngine,
+            PriceHistoryServices priceHistory
     ) {
         this.hotelRepositary = hotelRepositary;
         this.hotelSearch = hotelSearch;
         this.roomInventory = roomInventory;
+        this.priceEngine = priceEngine;
+        this.priceHistory = priceHistory;
     }
 
     public PageResponse<HotelResponse> search(HotelSearchRequest request) {
@@ -55,16 +79,19 @@ public class HotelServices {
             return PageResponse.of(items, request.page(), request.size(), hotelSearch.count(request));
         }
 
-        List<Hotel> matching = hotelSearch.findAllMatching(request);
+        List<Hotel> matching = hotelSearch.findAllMatching(withoutMinimum(request));
         List<String> nights = stayNights(request.checkIn(), request.checkOut());
         List<String> hotelIds = matching.stream().map(Hotel::getId).toList();
-        Map<String, Integer> maxBooked = roomInventory.findMaxBookedRooms(hotelIds, nights);
+        Map<String, Integer> booked = roomInventory.findBookedRooms(hotelIds, nights);
 
         List<HotelResponse> availableHotels = new ArrayList<>();
         for (Hotel hotel : matching) {
+            // The same rooms, but with their live price for these nights
             List<RoomType> openRooms = hotel.getRoomTypes().stream()
-                    .filter(room -> maxBooked.getOrDefault(
-                            hotel.getId() + "|" + roomKey(room.getName()), 0) < room.getTotalRooms())
+                    .map(room -> stay(hotel, room, nights, booked))
+                    .filter(stay -> stay.freeRooms() > 0)
+                    .map(stay -> new RoomType(stay.room().getName(), stay.averageNight(), stay.room().getCapacity(),
+                            stay.room().getTotalRooms(), stay.room().getImages()))
                     .toList();
             boolean hasMatchingRoom = openRooms.stream().anyMatch(room -> roomMatches(room, request));
             if (hasMatchingRoom) {
@@ -90,6 +117,81 @@ public class HotelServices {
         return PageResponse.of(availableHotels.subList(from, to), request.page(), request.size(), availableHotels.size());
     }
 
+    // The database knows only the standard price. The live price is never below it, so only the
+    // maximum price can be checked there. roomMatches checks both with the live price.
+    private HotelSearchRequest withoutMinimum(HotelSearchRequest r) {
+        return new HotelSearchRequest(r.city(), r.checkIn(), r.checkOut(), r.guests(), null, r.maxPrice(),
+                r.stars(), r.sort(), r.page(), r.size());
+    }
+
+    private Stay stay(Hotel hotel, RoomType room, List<String> nights, Map<String, Integer> booked) {
+        Map<String, Integer> bookedByNight = new HashMap<>();
+        for (String night : nights) {
+            bookedByNight.put(night, booked.getOrDefault(
+                    hotel.getId() + "|" + roomKey(room.getName()) + "|" + night, 0));
+        }
+        return new Stay(hotel, room, nights, bookedByNight, priceEngine.stay(room, nights, bookedByNight));
+    }
+
+    Stay stay(String hotelId, String roomName, LocalDate checkIn, LocalDate checkOut) {
+        checkDates(checkIn, checkOut);
+        Hotel hotel = findOpen(hotelId);
+        RoomType room = hotel.getRoomTypes().stream()
+                .filter(r -> roomKey(r.getName()).equals(roomKey(roomName))).findFirst()
+                .orElseThrow(() -> badRequest("This hotel does not offer room type " + roomName));
+        List<String> nights = stayNights(checkIn, checkOut);
+        return stay(hotel, room, nights, roomInventory.findBookedRooms(List.of(hotelId), nights));
+    }
+
+    public PriceHistoryResponse priceHistory(String id, String roomName, LocalDate night) {
+        Stay stay = stay(id, roomName, night, night.plusDays(1));
+        return priceHistory.history(PriceHistoryServices.roomItem(id, roomKey(roomName), night.toString()),
+                stay.room().getPricePerNight(), stay.quote().price());
+    }
+
+    // Remembers the new price of each night if these booked rooms changed it.
+    void recordBookedRooms(Stay before, int rooms) {
+        for (String night : before.nights()) {
+            record(before, night, 0, rooms, "Rooms were booked");
+        }
+    }
+
+    // Call it after the rooms came back.
+    void recordFreedRooms(String hotelId, String roomKey, List<String> nights, int rooms) {
+        Hotel hotel = hotelRepositary.findById(hotelId).orElse(null);
+        if (hotel == null) {
+            return;
+        }
+        Map<String, Integer> booked = roomInventory.findBookedRooms(List.of(hotelId), nights);
+        hotel.getRoomTypes().stream().filter(room -> roomKey(room.getName()).equals(roomKey)).findFirst()
+                .ifPresent(room -> {
+                    Stay after = stay(hotel, room, nights, booked);
+                    nights.forEach(night -> record(after, night, rooms, 0, "Rooms became free"));
+                });
+    }
+
+    // The two numbers are added to the rooms booked now, to get the old and the new situation.
+    private void record(Stay stay, String night, int oldChange, int newChange, String reason) {
+        int booked = stay.bookedRooms().getOrDefault(night, 0);
+        priceHistory.record(
+                PriceHistoryServices.roomItem(stay.hotel().getId(), roomKey(stay.room().getName()), night),
+                priceEngine.stay(stay.room(), List.of(night), Map.of(night, booked + oldChange)).price(),
+                priceEngine.stay(stay.room(), List.of(night), Map.of(night, booked + newChange)).price(), reason);
+    }
+
+    public List<RoomOfferResponse> rooms(String id, LocalDate checkIn, LocalDate checkOut) {
+        checkDates(checkIn, checkOut);
+        Hotel hotel = findOpen(id);
+        List<String> nights = stayNights(checkIn, checkOut);
+        Map<String, Integer> booked = roomInventory.findBookedRooms(List.of(id), nights);
+        return hotel.getRoomTypes().stream().map(room -> stay(hotel, room, nights, booked))
+                .map(stay -> new RoomOfferResponse(
+                        stay.room().getName(), stay.room().getCapacity(), stay.room().getImages(),
+                        stay.room().getTotalRooms(), stay.freeRooms(), stay.quote().getStandardPrice(),
+                        stay.averageNight(), stay.quote().price(), stay.quote().getAdjustments()))
+                .toList();
+    }
+
     static List<String> stayNights(LocalDate checkIn, LocalDate checkOut) {
         List<String> nights = new ArrayList<>();
         for (LocalDate day = checkIn; day.isBefore(checkOut); day = day.plusDays(1)) {
@@ -113,11 +215,7 @@ public class HotelServices {
     }
 
     public HotelResponse getPublic(String id) {
-        Hotel hotel = findOrThrow(id);
-        if (!hotel.isActive()) {
-            throw notFound();
-        }
-        return HotelResponse.from(hotel);
+        return HotelResponse.from(findOpen(id));
     }
 
     public HotelResponse create(HotelRequest request) {
@@ -185,6 +283,15 @@ public class HotelServices {
         } catch (DuplicateKeyException ex) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This city already has a hotel with that name");
         }
+    }
+
+    // Hidden hotels look the same as missing ones.
+    private Hotel findOpen(String id) {
+        Hotel hotel = findOrThrow(id);
+        if (!hotel.isActive()) {
+            throw notFound();
+        }
+        return hotel;
     }
 
     private Hotel findOrThrow(String id) {

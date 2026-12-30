@@ -34,6 +34,11 @@ public class Flight {
     private BigDecimal basePrice;
 
     private List<Cabin> cabins = new ArrayList<>();
+    // Seats that travellers chose, for example "ECONOMY:21A"
+    private List<String> takenSeats = new ArrayList<>();
     private FlightStatus status = FlightStatus.SCHEDULED;
     private boolean active = true;
+
+    // Statuses set by an admin, oldest first. The normal news comes from FlightTimeline.
+    private List<FlightUpdate> updates = new ArrayList<>();
 }

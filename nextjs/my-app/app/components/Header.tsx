@@ -5,22 +5,26 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { clearSession, useSession } from "../lib/session";
 import { SITE_NAME } from "../lib/site";
+import { useTracking } from "../lib/tracking";
 
 export default function Header() {
   const [open, setOpen] = useState(false);
   const { ready, session } = useSession();
   const pathname = usePathname();
+  const news = useTracking().flights.reduce((sum, tracked) => sum + tracked.unseen, 0);
   const close = () => setOpen(false);
 
   const links = [
     { href: "/flights", label: "Flights" },
     { href: "/hotels", label: "Hotels" },
+    { href: "/status", label: "Flight status" },
   ];
   if (session) links.push({ href: "/trips", label: "My trips" }, { href: "/profile", label: "Profile" });
   if (session?.user.role === "ADMIN") links.push({ href: "/admin", label: "Admin" });
 
   function logOut() {
     clearSession();
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- on purpose:
     window.location.assign("/"); // a full reload also clears any private data on the page
   }
 
@@ -55,6 +59,12 @@ export default function Header() {
                 className={`rounded-lg px-3 py-2.5 font-medium hover:bg-mist ${current ? "bg-marigold-soft" : ""}`}
               >
                 {link.label}
+                {link.href === "/status" && news > 0 && (
+                  <span className="ml-1.5 rounded-full bg-danger px-2 py-0.5 text-sm font-bold text-white">
+                    {news}
+                    <span className="sr-only"> new</span>
+                  </span>
+                )}
               </Link>
             );
           })}

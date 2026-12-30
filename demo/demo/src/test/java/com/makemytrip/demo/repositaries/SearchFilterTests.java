@@ -2,6 +2,7 @@ package com.makemytrip.demo.repositaries;
 
 import com.makemytrip.demo.dto.FlightSearchRequest;
 import com.makemytrip.demo.dto.HotelSearchRequest;
+import com.makemytrip.demo.dto.UserSearchRequest;
 import com.makemytrip.demo.models.CabinType;
 import org.bson.Document;
 import org.bson.types.Decimal128;
@@ -53,6 +54,14 @@ class SearchFilterTests {
         Document room = filter.get("roomTypes", Document.class).get("$elemMatch", Document.class);
         assertThat(room.get("capacity", Document.class).get("$gte")).isEqualTo(4);
         assertThat(room.get("pricePerNight", Document.class).get("$lte")).isEqualTo(new Decimal128(new BigDecimal("9000")));
+    }
+
+    // Without this, someone could type a pattern that makes the database work very hard.
+    @Test
+    void userSearchTreatsSpecialCharactersAsPlainText() {
+        Document filter = UserSearchRepositary.filters(new UserSearchRequest("a.*(b", "ADMIN", 0, 10)).getCriteriaObject();
+        assertThat(filter.get("role")).isEqualTo("ADMIN");
+        assertThat(filter.toString()).contains("\\Qa.*(b\\E").contains("firstname").contains("lastname").contains("email");
     }
 
     private Document flightFilter(LocalDate date) {

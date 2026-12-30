@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/admin/hotels", label: "Hotels" },
   { href: "/admin/bookings", label: "Bookings" },
   { href: "/admin/reviews", label: "Reviews" },
+  { href: "/admin/users", label: "Users" },
 ];
 
 export default function AdminNav() {

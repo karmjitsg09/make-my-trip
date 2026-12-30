@@ -17,7 +17,17 @@ export type User = {
 
 export type LoginResult = { token: string; expiresInSeconds: number; user: User };
 
-export type Cabin = { type: CabinType; price: number; totalSeats: number; availableSeats: number };
+export type PriceLine = { label: string; amount: number };
+
+// price is what a seat costs now. standardPrice is the price the admin set.
+export type Cabin = {
+  type: CabinType;
+  price: number;
+  standardPrice: number;
+  adjustments: PriceLine[];
+  totalSeats: number;
+  availableSeats: number;
+};
 
 export type Flight = {
   id: string;
@@ -35,7 +45,90 @@ export type Flight = {
   availableSeats: number;
   cabins: Cabin[];
   status: FlightStatus;
+  liveStatus: FlightStatus;
+  delayMinutes: number;
   active: boolean;
+};
+
+export type SeatPosition = "WINDOW" | "MIDDLE" | "AISLE";
+export type SeatKind = "STANDARD" | "PREFERRED" | "EXTRA_LEGROOM";
+
+export type Seat = {
+  number: string;
+  row: number;
+  letter: string;
+  position: SeatPosition;
+  kind: SeatKind;
+  fee: number;
+  taken: boolean;
+};
+
+export type CabinSeats = { type: CabinType; letters: string; availableSeats: number; seats: Seat[] };
+export type SeatMap = { flightId: string; cabins: CabinSeats[] };
+
+export type Preferences = { seatPosition: SeatPosition | null; cabinType: CabinType | null; roomTypeName: string | null };
+
+export type PriceHistory = {
+  currentPrice: number;
+  changes: { oldPrice: number; newPrice: number; reason: string; at: string; sample: boolean }[];
+};
+
+export type PriceFreeze = {
+  id: string;
+  type: "FLIGHT" | "HOTEL";
+  targetId: string;
+  option: string;
+  checkIn: string | null;
+  checkOut: string | null;
+  title: string;
+  price: number;
+  expiresAt: string;
+};
+
+export type StatusUpdate = {
+  at: string;
+  status: FlightStatus;
+  title: string;
+  reason: string | null;
+  expectedDeparture: string;
+  expectedArrival: string;
+  important: boolean;
+};
+
+export type FlightStatusInfo = {
+  flightId: string;
+  flightNumber: string;
+  airline: string;
+  fromCode: string;
+  fromCity: string;
+  toCode: string;
+  toCity: string;
+  departureTime: string;
+  arrivalTime: string;
+  expectedDeparture: string;
+  expectedArrival: string;
+  delayMinutes: number;
+  status: FlightStatus;
+  title: string;
+  reason: string | null;
+  updates: StatusUpdate[];
+  demo: boolean;
+};
+
+export type TrackedFlight = { flight: FlightStatusInfo; unseen: number };
+
+export type Recommendation = {
+  type: "HOTEL" | "DESTINATION";
+  id: string;
+  title: string;
+  city: string;
+  text: string | null;
+  image: string | null;
+  fromCode: string | null;
+  toCode: string | null;
+  headline: string;
+  why: string[];
+  markedHelpful: boolean;
 };
 
 export type RoomType = {
@@ -44,6 +137,19 @@ export type RoomType = {
   capacity: number;
   totalRooms: number;
   images: string[] | null;
+};
+
+// One room type on the chosen dates. stayPrice is one room for all nights, before taxes.
+export type RoomOffer = {
+  name: string;
+  capacity: number;
+  images: string[] | null;
+  totalRooms: number;
+  freeRooms: number;
+  standardPrice: number;
+  pricePerNight: number;
+  stayPrice: number;
+  adjustments: PriceLine[];
 };
 
 export type Hotel = {
@@ -67,9 +173,11 @@ export type PriceBreakdown = {
   quantity: number;
   nights: number;
   baseAmount: number;
+  lines: PriceLine[];
   taxesAndFees: number;
   totalAmount: number;
   currency: string;
+  frozen: boolean;
 };
 
 export type Booking = {
@@ -77,6 +185,7 @@ export type Booking = {
   reference: string;
   userId: string;
   type: "FLIGHT" | "HOTEL";
+  flightId: string | null;
   flightNumber: string | null;
   airline: string | null;
   fromCode: string | null;
@@ -85,6 +194,7 @@ export type Booking = {
   arrivalTime: string | null;
   cabinType: CabinType | null;
   seatCount: number;
+  seats: string[];
   hotelId: string | null;
   hotelName: string | null;
   city: string | null;

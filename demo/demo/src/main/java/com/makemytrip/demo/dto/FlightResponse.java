@@ -23,20 +23,23 @@ public record FlightResponse(
         BigDecimal basePrice,
         int totalSeats,
         int availableSeats,
-        List<Cabin> cabins,
+        List<CabinOffer> cabins,
+        // status is what an admin set. liveStatus and delayMinutes also know the news of the day.
         FlightStatus status,
+        FlightStatus liveStatus,
+        int delayMinutes,
         boolean active
 ) {
-    public static FlightResponse from(Flight f) {
+    public static FlightResponse from(Flight f, List<CabinOffer> cabins, FlightStatusResponse live) {
         return new FlightResponse(
                 f.getId(), f.getFlightNumber(), f.getAirline(),
                 f.getFromCode(), f.getFromCity(), f.getToCode(), f.getToCity(),
                 f.getDepartureTime(), f.getArrivalTime(),
                 Duration.between(f.getDepartureTime(), f.getArrivalTime()).toMinutes(),
-                f.getBasePrice(),
+                cabins.stream().map(CabinOffer::price).min(BigDecimal::compareTo).orElse(f.getBasePrice()),
                 f.getCabins().stream().mapToInt(Cabin::getTotalSeats).sum(),
                 f.getCabins().stream().mapToInt(Cabin::getAvailableSeats).sum(),
-                f.getCabins(), f.getStatus(), f.isActive()
+                cabins, f.getStatus(), live.status(), live.delayMinutes(), f.isActive()
         );
     }
 }

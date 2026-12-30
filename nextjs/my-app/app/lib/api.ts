@@ -1,6 +1,7 @@
 // The only file that talks to the backend.
 import { clearSession, getToken } from "./session";
 import { API_URL } from "./site";
+import { watchRequest } from "./waiting";
 
 export class ApiError extends Error {
   constructor(
@@ -24,6 +25,8 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
   const token = isPublic ? null : getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
+  // Uploading photos is allowed to take long.
+  const finished = isForm ? null : watchRequest();
   let response: Response;
   try {
     response = await fetch(API_URL + path, {
@@ -34,6 +37,8 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
     });
   } catch {
     throw new ApiError("We could not reach the server. Check your connection and try again.", 0);
+  } finally {
+    finished?.();
   }
 
   const data = await response.json().catch(() => null);

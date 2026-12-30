@@ -13,6 +13,7 @@ import com.makemytrip.demo.repositaries.FlightRepositary;
 import com.makemytrip.demo.repositaries.HotelRepositary;
 import com.makemytrip.demo.repositaries.HotelSearchRepositary;
 import com.makemytrip.demo.repositaries.RoomInventoryRepositary;
+import com.makemytrip.demo.repositaries.TrackedFlightRepositary;
 import com.makemytrip.demo.repositaries.UserRepositary;
 import com.makemytrip.demo.services.JwtService;
 import com.makemytrip.demo.services.PaymentService;
@@ -73,6 +74,8 @@ class RazorpayPaymentTests {
     private BookingRepositary bookingRepositary;
     @MockitoBean
     private BookingAtomicRepositary bookingAtomic;
+    @MockitoBean
+    private TrackedFlightRepositary trackedFlights;
 
     private Booking pendingBooking;
 

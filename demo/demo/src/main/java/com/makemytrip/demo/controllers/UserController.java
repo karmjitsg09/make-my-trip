@@ -2,6 +2,7 @@ package com.makemytrip.demo.controllers;
 
 import com.makemytrip.demo.dto.LoginRequest;
 import com.makemytrip.demo.dto.LoginResponse;
+import com.makemytrip.demo.dto.ProfileRequest;
 import com.makemytrip.demo.dto.SignupRequest;
 import com.makemytrip.demo.dto.UserResponse;
 import com.makemytrip.demo.services.UserServices;
@@ -12,6 +13,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -40,5 +42,11 @@ public class UserController {
     @GetMapping("/me")
     public ResponseEntity<UserResponse> me(@AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(userServices.getCurrentUser(jwt.getSubject()));
+    }
+
+    // The token decides whose profile it is, so nobody can change someone else's.
+    @PutMapping("/me")
+    public UserResponse updateMe(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ProfileRequest request) {
+        return userServices.updateProfile(jwt.getSubject(), request);
     }
 }

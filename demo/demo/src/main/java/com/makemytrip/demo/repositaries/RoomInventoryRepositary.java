@@ -60,19 +60,18 @@ public class RoomInventoryRepositary {
         }
     }
 
-    // Returns the highest bookedRooms across the requested nights for each "hotelId|roomKey".
-    public Map<String, Integer> findMaxBookedRooms(Collection<String> hotelIds, List<String> nights) {
+    // How many rooms are booked for each "hotelId|roomKey|night". Nights without bookings are left out.
+    public Map<String, Integer> findBookedRooms(Collection<String> hotelIds, List<String> nights) {
         if (hotelIds.isEmpty() || nights.isEmpty()) {
             return Map.of();
         }
         Query query = new Query(Criteria.where("hotelId").in(hotelIds).and("night").in(nights));
         List<RoomNightInventory> rows = mongoTemplate.find(query, RoomNightInventory.class);
-        Map<String, Integer> maxByRoom = new HashMap<>();
+        Map<String, Integer> booked = new HashMap<>();
         for (RoomNightInventory row : rows) {
-            String roomId = row.getHotelId() + "|" + row.getRoomKey();
-            maxByRoom.merge(roomId, row.getBookedRooms(), Math::max);
+            booked.put(row.getHotelId() + "|" + row.getRoomKey() + "|" + row.getNight(), row.getBookedRooms());
         }
-        return maxByRoom;
+        return booked;
     }
 
     private boolean tryReserveOneNight(

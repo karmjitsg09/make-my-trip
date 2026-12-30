@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Anek_Latin } from "next/font/google";
 import "./globals.css";
+import FlightAlerts from "./components/FlightAlerts";
 import Footer from "./components/Footer";
 import Header from "./components/Header";
+import WakingUp from "./components/WakingUp";
 import { SITE_NAME } from "./lib/site";
 
 const anek = Anek_Latin({ variable: "--font-anek", subsets: ["latin"] });
@@ -20,10 +22,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Skip to content
         </a>
         <Header />
+        <WakingUp />
         <main id="main" className="flex-1">
           {children}
         </main>
         <Footer />
+        <FlightAlerts />
       </body>
     </html>
   );

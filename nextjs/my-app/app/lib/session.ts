@@ -38,6 +38,14 @@ export function saveSession(login: LoginResult) {
   window.dispatchEvent(new Event(CHANGED));
 }
 
+// After editing the profile, so the new name shows everywhere without logging in again.
+export function updateSessionUser(user: User) {
+  const raw = readRaw();
+  if (!raw) return;
+  localStorage.setItem(KEY, JSON.stringify({ ...(JSON.parse(raw) as Session), user }));
+  window.dispatchEvent(new Event(CHANGED));
+}
+
 export function clearSession() {
   localStorage.removeItem(KEY);
   window.dispatchEvent(new Event(CHANGED));

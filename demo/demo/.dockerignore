@@ -1,0 +1,6 @@
+# Only the files the Dockerfile needs. This keeps .env and other private files out of the image.
+*
+!mvnw
+!pom.xml
+!.mvn
+!src

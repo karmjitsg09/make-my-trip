@@ -33,6 +33,9 @@ public class Booking {
     private CabinType cabinType;
     private int seatCount;
 
+    // Chosen seats, in the same order as the travellers. Empty when none were chosen.
+    private List<String> seats = List.of();
+
     // Hotel fields (used when type == HOTEL)
     private String hotelId;
     private String hotelName;

@@ -30,6 +30,7 @@ export function BookingSummary({ booking }: { booking: Booking }) {
         </p>
         <p className="text-muted">
           {booking.airline} {booking.flightNumber}, {CABIN_NAMES[booking.cabinType!]}, {plural(booking.seatCount, "seat")}
+          {booking.seats?.length > 0 && `: ${booking.seats.join(", ")}`}
         </p>
       </div>
     );
@@ -62,10 +63,17 @@ export function PriceTable({ booking }: { booking: Booking }) {
         {rupees(price.unitPrice)} × {what}
       </dt>
       <dd className="text-right">{rupees(price.baseAmount)}</dd>
+      {price.lines?.map((line) => (
+        <div key={line.label} className="contents">
+          <dt>{line.label}</dt>
+          <dd className="text-right">{rupees(line.amount)}</dd>
+        </div>
+      ))}
       <dt>Taxes and fees</dt>
       <dd className="text-right">{rupees(price.taxesAndFees)}</dd>
       <dt className="border-t border-line pt-3 text-lg font-bold">Total</dt>
       <dd className="border-t border-line pt-3 text-right text-lg font-bold">{rupees(booking.totalAmount)}</dd>
+      {price.frozen && <dd className="col-span-2 text-sm font-semibold text-good">✓ You paid the price you froze.</dd>}
     </dl>
   );
 }

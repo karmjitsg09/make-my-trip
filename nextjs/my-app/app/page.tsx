@@ -1,5 +1,6 @@
 import Link from "next/link";
 import HotelPicks from "./components/HotelPicks";
+import Recommendations from "./components/Recommendations";
 import SearchTabs from "./components/SearchTabs";
 
 const ROUTES = [
@@ -25,6 +26,7 @@ export default function Home() {
       </section>
 
       <div className="page">
+        <Recommendations />
         <h2 className="text-2xl font-bold">Direct flights</h2>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {ROUTES.map((route) => (

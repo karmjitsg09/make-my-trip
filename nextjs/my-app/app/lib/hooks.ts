@@ -7,7 +7,8 @@ import { todayInIndia } from "./format";
 type Result<T> = { key: string; data?: T; error?: ApiError };
 
 // Loads data from the backend. Pass null to wait (for example until dates are chosen).
-export function useApi<T>(path: string | null) {
+// refreshMs asks again and again, so prices and free seats stay up to date without reloading the page.
+export function useApi<T>(path: string | null, refreshMs = 0) {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result<T> | null>(null);
   const key = `${path}#${attempt}`;
@@ -18,10 +19,17 @@ export function useApi<T>(path: string | null) {
     api<T>(path)
       .then((data) => !ignore && setResult({ key, data }))
       .catch((error) => !ignore && setResult({ key, error: toApiError(error) }));
+    const timer = refreshMs
+      ? setInterval(() => {
+          if (document.hidden) return;
+          api<T>(path).then((data) => !ignore && setResult({ key, data })).catch(() => {}); // keep showing the last answer
+        }, refreshMs)
+      : undefined;
     return () => {
       ignore = true;
+      clearInterval(timer);
     };
-  }, [path, key]);
+  }, [path, key, refreshMs]);
 
   const current = result?.key === key ? result : null;
   const reload = useCallback(() => setAttempt((n) => n + 1), []);

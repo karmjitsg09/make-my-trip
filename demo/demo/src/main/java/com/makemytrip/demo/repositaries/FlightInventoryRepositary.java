@@ -4,6 +4,8 @@ import com.makemytrip.demo.models.Cabin;
 import com.makemytrip.demo.models.CabinType;
 import com.makemytrip.demo.models.Flight;
 import com.makemytrip.demo.models.FlightStatus;
+import com.makemytrip.demo.models.FlightUpdate;
+import com.makemytrip.demo.services.SeatPlan;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -44,6 +46,46 @@ public class FlightInventoryRepositary {
                 .and("cabins.type").is(cabinType));
         Update update = new Update().inc("cabins.$.availableSeats", seats);
         mongoTemplate.updateFirst(query, update, Flight.class);
+    }
+
+    // The same single update, but it also needs every chosen seat to be free. So when two people
+    // choose seat 21A together, the database lets only one of them have it.
+    public boolean tryReserveChosenSeats(String flightId, CabinType cabinType, List<String> seats) {
+        List<String> keys = keys(cabinType, seats);
+        Query query = new Query(Criteria.where("_id").is(flightId)
+                .and("active").is(true)
+                .and("status").in(FlightStatus.SCHEDULED, FlightStatus.DELAYED)
+                .and("takenSeats").nin(keys)
+                .and("cabins").elemMatch(Criteria.where("type").is(cabinType)
+                        .and("availableSeats").gte(seats.size())));
+        // The filter names the cabin. A plain "cabins.$" is not safe when the query also looks into takenSeats.
+        Update update = new Update().inc("cabins.$[cabin].availableSeats", -seats.size())
+                .filterArray(Criteria.where("cabin.type").is(cabinType.name()))
+                .push("takenSeats").each(keys.toArray());
+        return mongoTemplate.updateFirst(query, update, Flight.class).getModifiedCount() == 1;
+    }
+
+    // Only works while the seats are still marked as taken, so they are never given back twice.
+    public void releaseChosenSeats(String flightId, CabinType cabinType, List<String> seats) {
+        List<String> keys = keys(cabinType, seats);
+        Query query = new Query(Criteria.where("_id").is(flightId)
+                .and("takenSeats").all(keys)
+                .and("cabins").elemMatch(Criteria.where("type").is(cabinType)));
+        Update update = new Update().inc("cabins.$[cabin].availableSeats", seats.size())
+                .filterArray(Criteria.where("cabin.type").is(cabinType.name()))
+                .pullAll("takenSeats", keys.toArray());
+        mongoTemplate.updateFirst(query, update, Flight.class);
+    }
+
+    private List<String> keys(CabinType cabinType, List<String> seats) {
+        return seats.stream().map(seat -> SeatPlan.key(cabinType, seat)).toList();
+    }
+
+    public Optional<Flight> addUpdate(String flightId, FlightUpdate update) {
+        return Optional.ofNullable(mongoTemplate.findAndModify(
+                new Query(Criteria.where("_id").is(flightId)),
+                new Update().push("updates", update).set("status", update.getStatus()),
+                FindAndModifyOptions.options().returnNew(true), Flight.class));
     }
 
     // Changes only the active flag, so concurrent bookings are never touched.

@@ -12,12 +12,15 @@ import com.makemytrip.demo.models.Booking;
 import com.makemytrip.demo.models.BookingStatus;
 import com.makemytrip.demo.models.BookingType;
 import com.makemytrip.demo.models.Cabin;
+import com.makemytrip.demo.models.CabinType;
 import com.makemytrip.demo.models.Flight;
 import com.makemytrip.demo.models.FlightStatus;
 import com.makemytrip.demo.models.Hotel;
 import com.makemytrip.demo.models.PaymentMode;
 import com.makemytrip.demo.models.PaymentStatus;
 import com.makemytrip.demo.models.PriceBreakdown;
+import com.makemytrip.demo.models.PriceLine;
+import com.makemytrip.demo.models.PriceQuote;
 import com.makemytrip.demo.models.RoomType;
 import com.makemytrip.demo.models.Traveller;
 import com.makemytrip.demo.repositaries.BookingAtomicRepositary;
@@ -25,8 +28,9 @@ import com.makemytrip.demo.repositaries.BookingRepositary;
 import com.makemytrip.demo.repositaries.FlightInventoryRepositary;
 import com.makemytrip.demo.repositaries.FlightRepositary;
 import com.makemytrip.demo.repositaries.FlightSearchRepositary;
-import com.makemytrip.demo.repositaries.HotelRepositary;
 import com.makemytrip.demo.repositaries.RoomInventoryRepositary;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -40,12 +44,16 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
 public class BookingServices {
 
+    private static final Logger log = LoggerFactory.getLogger(BookingServices.class);
     private static final BigDecimal TAX_RATE = new BigDecimal("0.12");
     private static final DateTimeFormatter REF_DATE = DateTimeFormatter.BASIC_ISO_DATE;
     private static final int EXPIRY_BATCH_SIZE = 50;
@@ -54,7 +62,10 @@ public class BookingServices {
     private final BookingAtomicRepositary bookingAtomic;
     private final FlightRepositary flightRepositary;
     private final FlightInventoryRepositary flightInventory;
-    private final HotelRepositary hotelRepositary;
+    private final FlightServices flightServices;
+    private final HotelServices hotelServices;
+    private final PriceFreezeServices priceFreezes;
+    private final FlightStatusServices flightStatus;
     private final RoomInventoryRepositary roomInventory;
     private final PaymentService paymentService;
     private final long holdMinutes;
@@ -64,7 +75,10 @@ public class BookingServices {
             BookingAtomicRepositary bookingAtomic,
             FlightRepositary flightRepositary,
             FlightInventoryRepositary flightInventory,
-            HotelRepositary hotelRepositary,
+            FlightServices flightServices,
+            HotelServices hotelServices,
+            PriceFreezeServices priceFreezes,
+            FlightStatusServices flightStatus,
             RoomInventoryRepositary roomInventory,
             PaymentService paymentService,
             @Value("${app.booking.hold-minutes:10}") long holdMinutes
@@ -73,7 +87,10 @@ public class BookingServices {
         this.bookingAtomic = bookingAtomic;
         this.flightRepositary = flightRepositary;
         this.flightInventory = flightInventory;
-        this.hotelRepositary = hotelRepositary;
+        this.flightServices = flightServices;
+        this.hotelServices = hotelServices;
+        this.priceFreezes = priceFreezes;
+        this.flightStatus = flightStatus;
         this.roomInventory = roomInventory;
         this.paymentService = paymentService;
         this.holdMinutes = holdMinutes;
@@ -101,13 +118,15 @@ public class BookingServices {
                 .findFirst()
                 .orElseThrow(() -> badRequest("This flight does not offer " + request.cabinType()));
 
-        boolean reserved = flightInventory.tryReserveSeats(flight.getId(), request.cabinType(), request.seatCount());
-        if (!reserved) {
-            throw conflict("Not enough seats left in " + request.cabinType());
-        }
+        List<SeatPlan.Seat> seats = chosenSeats(request, cabin);
+        List<String> seatNumbers = seats.stream().map(SeatPlan.Seat::number).toList();
+        PriceQuote today = flightServices.quote(flight, cabin);
+        PriceQuote quote = priceFreezes.cheapest(userId, BookingType.FLIGHT, flight.getId(),
+                request.cabinType().name(), null, null, today);
+        reserveSeats(flight.getId(), request, seatNumbers);
 
         try {
-            PriceBreakdown breakdown = calculatePrice(cabin.getPrice(), request.seatCount(), 1);
+            PriceBreakdown breakdown = calculatePrice(quote, request.seatCount(), seatLines(seats));
             Booking booking = new Booking();
             booking.setReference(newReference(now));
             booking.setUserId(userId);
@@ -121,6 +140,7 @@ public class BookingServices {
             booking.setArrivalTime(flight.getArrivalTime());
             booking.setCabinType(request.cabinType());
             booking.setSeatCount(request.seatCount());
+            booking.setSeats(seatNumbers);
             booking.setTravellers(toTravellers(request.travellers()));
             booking.setPriceBreakdown(breakdown);
             booking.setTotalAmount(breakdown.getTotalAmount());
@@ -129,32 +149,72 @@ public class BookingServices {
             booking.setCreatedAt(now);
             booking.setHoldExpiresAt(now.plus(holdMinutes, ChronoUnit.MINUTES));
             booking.setInventoryReleased(false);
-            return BookingResponse.from(bookingRepositary.save(booking));
+            breakdown.setFrozen(quote != today);
+            Booking saved = bookingRepositary.save(booking);
+            flightServices.recordSoldSeats(flight, request.cabinType(), request.seatCount());
+            return BookingResponse.from(saved);
         } catch (RuntimeException ex) {
-            flightInventory.releaseSeats(flight.getId(), request.cabinType(), request.seatCount());
+            releaseSeats(flight.getId(), request.cabinType(), request.seatCount(), seatNumbers);
             throw ex;
         }
     }
 
+    // Choosing a seat is optional. Without one, the seat is given at check-in.
+    private List<SeatPlan.Seat> chosenSeats(FlightBookingRequest request, Cabin cabin) {
+        if (request.seats() == null || request.seats().isEmpty()) {
+            return List.of();
+        }
+        List<String> numbers = request.seats().stream().map(s -> s.trim().toUpperCase(Locale.ROOT)).toList();
+        if (numbers.size() != request.seatCount() || new HashSet<>(numbers).size() != numbers.size()) {
+            throw badRequest("Choose one seat for each traveller");
+        }
+        List<SeatPlan.Seat> plan = SeatPlan.seats(cabin.getType(), cabin.getTotalSeats());
+        return numbers.stream().map(number -> plan.stream().filter(s -> s.number().equals(number)).findFirst()
+                .orElseThrow(() -> badRequest("Seat " + number + " is not in this cabin"))).toList();
+    }
+
+    private void reserveSeats(String flightId, FlightBookingRequest request, List<String> seatNumbers) {
+        if (seatNumbers.isEmpty()) {
+            if (!flightInventory.tryReserveSeats(flightId, request.cabinType(), request.seatCount())) {
+                throw conflict("Not enough seats left in " + request.cabinType());
+            }
+        } else if (!flightInventory.tryReserveChosenSeats(flightId, request.cabinType(), seatNumbers)) {
+            throw conflict("Someone has just taken one of these seats. Please choose again.");
+        }
+    }
+
+    private void releaseSeats(String flightId, CabinType cabin, int count, List<String> seatNumbers) {
+        if (seatNumbers == null || seatNumbers.isEmpty()) {
+            flightInventory.releaseSeats(flightId, cabin, count);
+        } else {
+            flightInventory.releaseChosenSeats(flightId, cabin, seatNumbers);
+        }
+    }
+
+    private List<PriceLine> seatLines(List<SeatPlan.Seat> seats) {
+        BigDecimal fees = seats.stream().map(SeatPlan.Seat::fee).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (fees.signum() == 0) {
+            return List.of();
+        }
+        String numbers = String.join(", ", seats.stream().map(SeatPlan.Seat::number).toList());
+        return List.of(new PriceLine((seats.size() == 1 ? "Seat " : "Seats ") + numbers, fees));
+    }
+
     public BookingResponse createHotelBooking(String userId, HotelBookingRequest request) {
-        HotelServices.checkDates(request.checkIn(), request.checkOut());
-
-        Hotel hotel = hotelRepositary.findById(request.hotelId())
-                .filter(Hotel::isActive)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Hotel not found"));
-
-        String requestedRoomKey = HotelServices.roomKey(request.roomTypeName());
-        RoomType room = hotel.getRoomTypes().stream()
-                .filter(r -> HotelServices.roomKey(r.getName()).equals(requestedRoomKey))
-                .findFirst()
-                .orElseThrow(() -> badRequest("This hotel does not offer room type " + request.roomTypeName()));
+        HotelServices.Stay stay = hotelServices.stay(
+                request.hotelId(), request.roomTypeName(), request.checkIn(), request.checkOut());
+        Hotel hotel = stay.hotel();
+        RoomType room = stay.room();
+        String requestedRoomKey = HotelServices.roomKey(room.getName());
 
         int maxGuests = request.roomCount() * room.getCapacity();
         if (request.travellers().size() > maxGuests) {
             throw badRequest("Selected rooms fit at most " + maxGuests + " guests");
         }
 
-        List<String> nights = HotelServices.stayNights(request.checkIn(), request.checkOut());
+        List<String> nights = stay.nights();
+        PriceQuote quote = priceFreezes.cheapest(userId, BookingType.HOTEL, hotel.getId(), room.getName(),
+                request.checkIn().toString(), request.checkOut().toString(), stay.quote());
         boolean reserved = roomInventory.tryReserveRoomNights(
                 hotel.getId(), requestedRoomKey, nights, request.roomCount(), room.getTotalRooms());
         if (!reserved) {
@@ -163,7 +223,7 @@ public class BookingServices {
 
         Instant now = Instant.now();
         try {
-            PriceBreakdown breakdown = calculatePrice(room.getPricePerNight(), request.roomCount(), nights.size());
+            PriceBreakdown breakdown = calculatePrice(quote, request.roomCount(), List.of());
             Booking booking = new Booking();
             booking.setReference(newReference(now));
             booking.setUserId(userId);
@@ -185,7 +245,10 @@ public class BookingServices {
             booking.setCreatedAt(now);
             booking.setHoldExpiresAt(now.plus(holdMinutes, ChronoUnit.MINUTES));
             booking.setInventoryReleased(false);
-            return BookingResponse.from(bookingRepositary.save(booking));
+            breakdown.setFrozen(quote != stay.quote());
+            Booking saved = bookingRepositary.save(booking);
+            hotelServices.recordBookedRooms(stay, request.roomCount());
+            return BookingResponse.from(saved);
         } catch (RuntimeException ex) {
             roomInventory.releaseRoomNights(hotel.getId(), requestedRoomKey, nights, request.roomCount());
             throw ex;
@@ -297,7 +360,12 @@ public class BookingServices {
         }
 
         return bookingAtomic.confirmBookingAtomically(booking.getId(), userId, now, paymentId)
-                .map(BookingResponse::from)
+                .map(confirmed -> {
+                    if (confirmed.getType() == BookingType.FLIGHT) {
+                        flightStatus.trackAfterPayment(userId, confirmed.getFlightId());
+                    }
+                    return BookingResponse.from(confirmed);
+                })
                 .orElseGet(() -> {
                     Booking latest = findOwnedBookingOrThrow(userId, bookingId);
                     if (latest.getStatus() == BookingStatus.CONFIRMED
@@ -335,24 +403,49 @@ public class BookingServices {
     // Gives the seats or rooms back. Call it only after an atomic update won the booking.
     void releaseInventory(Booking booking) {
         if (booking.getType() == BookingType.FLIGHT) {
-            flightInventory.releaseSeats(booking.getFlightId(), booking.getCabinType(), booking.getSeatCount());
+            releaseSeats(booking.getFlightId(), booking.getCabinType(), booking.getSeatCount(), booking.getSeats());
         } else {
             List<String> nights = HotelServices.stayNights(
                     LocalDate.parse(booking.getCheckIn()), LocalDate.parse(booking.getCheckOut()));
             roomInventory.releaseRoomNights(
                     booking.getHotelId(), booking.getRoomKey(), nights, booking.getRoomCount());
         }
+        rememberFreedPrice(booking);
     }
 
-    static PriceBreakdown calculatePrice(BigDecimal rawUnitPrice, int quantity, int nights) {
-        BigDecimal unitPrice = rawUnitPrice.setScale(2, RoundingMode.HALF_UP);
+    // Called after the seats or rooms came back, so a price that falls is remembered too.
+    // The booking is already cancelled or expired, so a problem here is only written in the log.
+    private void rememberFreedPrice(Booking booking) {
+        try {
+            if (booking.getType() == BookingType.FLIGHT) {
+                flightRepositary.findById(booking.getFlightId()).ifPresent(flight ->
+                        flightServices.recordFreedSeats(flight, booking.getCabinType(), booking.getSeatCount()));
+            } else {
+                hotelServices.recordFreedRooms(booking.getHotelId(), booking.getRoomKey(), HotelServices.stayNights(
+                                LocalDate.parse(booking.getCheckIn()), LocalDate.parse(booking.getCheckOut())),
+                        booking.getRoomCount());
+            }
+        } catch (RuntimeException ex) {
+            log.warn("Could not save the price after booking {}: {}", booking.getReference(), ex.getMessage());
+        }
+    }
+
+    static PriceBreakdown calculatePrice(PriceQuote quote, int quantity, List<PriceLine> extras) {
+        BigDecimal unitPrice = quote.getStandardPrice();
+        int nights = quote.getNights();
+        List<PriceLine> lines = new ArrayList<>();
+        for (PriceLine line : quote.getAdjustments()) {
+            lines.add(new PriceLine(line.getLabel(), line.getAmount().multiply(BigDecimal.valueOf(quantity))));
+        }
+        lines.addAll(extras);
         BigDecimal baseAmount = unitPrice
                 .multiply(BigDecimal.valueOf(quantity))
                 .multiply(BigDecimal.valueOf(nights))
                 .setScale(2, RoundingMode.HALF_UP);
-        BigDecimal taxesAndFees = baseAmount.multiply(TAX_RATE).setScale(2, RoundingMode.HALF_UP);
-        BigDecimal totalAmount = baseAmount.add(taxesAndFees).setScale(2, RoundingMode.HALF_UP);
-        return new PriceBreakdown(unitPrice, quantity, nights, baseAmount, taxesAndFees, totalAmount, "INR");
+        BigDecimal beforeTax = lines.stream().map(PriceLine::getAmount).reduce(baseAmount, BigDecimal::add);
+        BigDecimal taxesAndFees = beforeTax.multiply(TAX_RATE).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal totalAmount = beforeTax.add(taxesAndFees).setScale(2, RoundingMode.HALF_UP);
+        return new PriceBreakdown(unitPrice, quantity, nights, baseAmount, lines, taxesAndFees, totalAmount, "INR", false);
     }
 
     private List<Traveller> toTravellers(List<TravellerRequest> requests) {

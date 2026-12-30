@@ -17,7 +17,9 @@ import com.makemytrip.demo.repositaries.FlightInventoryRepositary;
 import com.makemytrip.demo.repositaries.FlightRepositary;
 import com.makemytrip.demo.repositaries.HotelRepositary;
 import com.makemytrip.demo.repositaries.HotelSearchRepositary;
+import com.makemytrip.demo.repositaries.PriceFreezeRepositary;
 import com.makemytrip.demo.repositaries.RoomInventoryRepositary;
+import com.makemytrip.demo.repositaries.TrackedFlightRepositary;
 import com.makemytrip.demo.repositaries.UserRepositary;
 import com.makemytrip.demo.services.BookingServices;
 import com.makemytrip.demo.services.JwtService;
@@ -99,6 +101,10 @@ class BookingControllerTests {
     private BookingRepositary bookingRepositary;
     @MockitoBean
     private BookingAtomicRepositary bookingAtomic;
+    @MockitoBean
+    private TrackedFlightRepositary trackedFlights;
+    @MockitoBean
+    private PriceFreezeRepositary priceFreezes;
 
     private final Map<String, Flight> flights = new ConcurrentHashMap<>();
     private final Map<String, Hotel> hotels = new ConcurrentHashMap<>();
@@ -605,7 +611,7 @@ class BookingControllerTests {
         LocalDate checkOut = checkIn.plusDays(2);
         when(hotelSearch.findAllMatching(any())).thenReturn(List.of(hotels.get("h1")));
         // Deluxe (2 total) is full on night 1; Family Suite (1 total) is still open.
-        when(roomInventory.findMaxBookedRooms(any(), any())).thenReturn(Map.of("h1|deluxe", 2));
+        when(roomInventory.findBookedRooms(any(), any())).thenAnswer(i -> Map.of("h1|deluxe|" + i.<List<String>>getArgument(1).get(0), 2));
 
         mockMvc.perform(get("/hotels")
                         .param("city", "Goa")

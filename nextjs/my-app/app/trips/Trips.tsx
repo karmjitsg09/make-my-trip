@@ -5,6 +5,7 @@ import { useState } from "react";
 import { BookingSummary, StatusBadge } from "../components/BookingParts";
 import { Empty, ErrorBox, Loading } from "../components/Messages";
 import Pager from "../components/Pager";
+import { FrozenPrices } from "../components/PriceNotes";
 import { canCancel, refundLine, rupees, shownStatus, tripEnded } from "../lib/format";
 import { useApi, useNow } from "../lib/hooks";
 import type { Booking, Page } from "../lib/types";
@@ -16,7 +17,9 @@ export default function Trips() {
 
   return (
     <div className="page max-w-3xl">
-      <h1 className="mb-5 text-3xl font-bold">My trips</h1>
+      <h1 className="text-3xl font-bold">My trips</h1>
+      <FrozenPrices />
+      <div className="mt-5" />
       {error && <ErrorBox error={error} onRetry={reload} />}
       {!error && !data && <Loading text="Loading your trips…" />}
       {data && data.items.length === 0 && (

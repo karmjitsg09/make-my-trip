@@ -145,7 +145,7 @@ class CatalogControllerTests {
             flights.put(id, edited);
             return Optional.of(edited);
         });
-        when(roomInventory.findMaxBookedRooms(any(), any())).thenReturn(Map.of());
+        when(roomInventory.findBookedRooms(any(), any())).thenReturn(Map.of());
     }
 
     @Test

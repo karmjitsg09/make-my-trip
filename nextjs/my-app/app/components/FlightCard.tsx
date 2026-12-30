@@ -30,7 +30,7 @@ export function FlightRoute({ flight }: { flight: Flight }) {
   );
 }
 
-export default function FlightCard({ flight, seats, cabin, rating }: { flight: Flight; seats: number; cabin?: CabinType; rating?: ReviewSummary }) {
+export default function FlightCard({ flight, seats, cabin, usualCabin, rating }: { flight: Flight; seats: number; cabin?: CabinType; usualCabin?: CabinType | null; rating?: ReviewSummary }) {
   const cabins = cabin ? flight.cabins.filter((c) => c.type === cabin) : flight.cabins;
   return (
     <li className="card">
@@ -42,7 +42,7 @@ export default function FlightCard({ flight, seats, cabin, rating }: { flight: F
           <RatingLink summary={rating} href={`/flights/reviews/${encodeURIComponent(flight.flightNumber)}`} />
           <p className="text-muted sm:ml-auto">
             {day(flight.departureTime)}
-            {flight.status === "DELAYED" && <strong className="ml-2 text-danger">Delayed</strong>}
+            {flight.liveStatus === "DELAYED" && <strong className="ml-2 text-danger">Delayed</strong>}
           </p>
         </div>
         <FlightRoute flight={flight} />
@@ -55,7 +55,11 @@ export default function FlightCard({ flight, seats, cabin, rating }: { flight: F
             <li key={c.type} className="flex items-center justify-between gap-3 rounded-xl bg-mist p-3 sm:flex-col sm:items-stretch">
               <div>
                 <p className="text-sm font-semibold">{CABIN_NAMES[c.type]}</p>
+                {c.type === usualCabin && <p className="text-sm font-semibold text-good">✓ Your usual cabin</p>}
                 <p className="text-xl font-bold tabular-nums">{rupees(c.price)}</p>
+                {c.adjustments.map((line) => (
+                  <p key={line.label} className="text-sm text-muted">{line.label}</p>
+                ))}
                 <p className={`text-sm ${c.availableSeats < 10 ? "font-semibold text-danger" : "text-muted"}`}>
                   {c.availableSeats === 0 ? "Sold out" : `${c.availableSeats} seats left`}
                 </p>

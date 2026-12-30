@@ -7,6 +7,7 @@ import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.mongodb.core.mapping.FieldType;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Data
 @NoArgsConstructor
@@ -24,6 +25,9 @@ public class PriceBreakdown {
     @Field(targetType = FieldType.DECIMAL128)
     private BigDecimal baseAmount;
 
+    // Everything on top of baseAmount: price changes and chosen seats. Empty for older bookings.
+    private List<PriceLine> lines = List.of();
+
     @Field(targetType = FieldType.DECIMAL128)
     private BigDecimal taxesAndFees;
 
@@ -31,4 +35,7 @@ public class PriceBreakdown {
     private BigDecimal totalAmount;
 
     private String currency;
+
+    // True when a frozen price was used instead of the current one.
+    private boolean frozen;
 }
