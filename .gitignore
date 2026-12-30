@@ -1,44 +1,27 @@
-HELP.md
-target/
-.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
-
-### STS ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-
-### IntelliJ IDEA ###
-.idea
-*.iws
-*.iml
-*.ipr
-
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
-
-### VS Code ###
-.vscode/
-
-### Environment files & logs ###
+# Secrets: never commit these
 .env
 .env.*
 !.env.example
+
+# Build output and installed packages
+target/
+node_modules/
+.next/
+out/
 *.log
 
-### Secrets ###
-.env
-.env.*
-!.env.example
+# Editor and system files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Old practice files, not part of the project
+/demo.zip
+/index.html
+/script.js
+/styles.css
+
+# Personal working notes and the old starter Git history
+/demo/demo/ANTIGRAVITY_PROMPTS.md
+.git-starter-backup/
