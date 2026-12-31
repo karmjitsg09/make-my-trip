@@ -81,7 +81,7 @@ export default function WriteReview({ id }: { id: string }) {
 
   return (
     <div className="page max-w-2xl">
-      <h1 className="text-3xl font-bold">{review ? "Your review" : "Write a review"}</h1>
+      <h1 className="text-4xl">{review ? "Your review" : "Write a review"}</h1>
       <div className="card my-5 p-5">
         <BookingSummary booking={booking} />
       </div>

@@ -4,25 +4,30 @@ import { useState } from "react";
 import { plural, rupees } from "../lib/format";
 import type { RoomOffer } from "../lib/types";
 import HotelPicture from "./HotelPicture";
-import Room3D from "./Room3D";
+import { roomKind } from "./Room3D";
+import RoomView from "./RoomView";
 
 type Props = { offer: RoomOffer; usual: boolean; children: React.ReactNode };
 
 export default function RoomCard({ offer, usual, children }: Props) {
-  const [show3D, setShow3D] = useState(false);
+  const [inside, setInside] = useState(false);
+  // The demo rooms only have a simple drawing, so we show a photo of a similar room instead.
+  const own = offer.images?.[0];
+  const demo = !own || own.startsWith("/images/hotels/room-");
+  const picture = demo ? `/images/rooms/room-${roomKind(offer.name)}.jpg` : own;
   return (
     <li className="card flex flex-col overflow-hidden">
-      {show3D ? <Room3D name={offer.name} /> : (
-        <HotelPicture src={offer.images?.[0]} alt={`Drawing of the ${offer.name} room`} className="h-40 w-full" />
+      {inside ? <RoomView name={offer.name} /> : (
+        <HotelPicture src={picture} alt={demo ? `A room like the ${offer.name}` : `The ${offer.name} room`} className="h-56 w-full" />
       )}
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div>
-          <h3 className="text-lg font-bold">{offer.name}</h3>
+          <h3 className="font-display text-xl">{offer.name}</h3>
           {usual && <p className="text-sm font-semibold text-good">✓ Your usual room</p>}
           <p className="text-sm text-muted">Fits up to {plural(offer.capacity, "guest")}</p>
         </div>
-        <button type="button" className="btn btn-plain" aria-pressed={show3D} onClick={() => setShow3D(!show3D)} aria-label={`${show3D ? "Show the picture" : "Look around in 3D"}: ${offer.name}`}>
-          {show3D ? "Show the picture" : "Look around in 3D"}
+        <button type="button" className="btn btn-plain" onClick={() => setInside(!inside)} aria-label={`${inside ? "Close the room view" : "Look around the room"}: ${offer.name}`}>
+          {inside ? "Close the room view" : "Look around the room"}
         </button>
         <div>
           <p>

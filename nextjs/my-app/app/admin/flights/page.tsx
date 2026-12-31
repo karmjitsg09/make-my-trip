@@ -28,7 +28,7 @@ export default function AdminFlights() {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">Flights</h1>
+        <h1 className="text-4xl">Flights</h1>
         <Link href="/admin/flights/new" className="btn">Add a flight</Link>
       </div>
       <form onSubmit={search} className="card mt-5 grid items-end gap-4 p-5 sm:grid-cols-2 lg:grid-cols-5">

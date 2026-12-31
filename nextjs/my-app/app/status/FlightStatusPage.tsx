@@ -18,7 +18,7 @@ export default function FlightStatusPage() {
   const { ready, session } = useSession();
   return (
     <div className="page">
-      <h1 className="text-3xl font-bold">Flight status</h1>
+      <h1 className="text-4xl">Flight status</h1>
       <p className="mt-1 max-w-prose text-muted">
         Track flights to hear about delays, boarding and new arrival times. The news comes from our own practice feed, not
         from a real airline.

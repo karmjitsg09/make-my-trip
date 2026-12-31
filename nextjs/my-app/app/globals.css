@@ -2,18 +2,25 @@
 
 @theme inline {
   --font-sans: var(--font-anek);
-  --color-ink: #10272b;
-  --color-muted: #4d6264;
-  --color-peacock: #0e5a5f;
-  --color-peacock-dark: #0a4347;
-  --color-marigold: #f5a524;
-  --color-marigold-soft: #fdf0d3;
-  --color-mist: #f1f6f5;
-  --color-line: #cfdcda;
+  --font-display: var(--font-rozha);
+  --color-ink: #0f1e21;
+  --color-muted: #4a5c5d;
+  --color-peacock: #0b4f55;
+  --color-peacock-dark: #073a3f;
+  --color-night: #05282c;
+  --color-garnet: #7b1e3a;
+  --color-marigold: #d3a24a;
+  --color-marigold-soft: #f7ecd2;
+  --color-brass: #ecca85;
+  --color-mist: #f1f4f3;
+  --color-line: #d3dcd9;
   --color-danger: #a6231b;
   --color-danger-soft: #fdeceb;
   --color-good: #17693f;
   --color-good-soft: #e3f4ea;
+  --radius-lg: 0.1875rem;
+  --radius-xl: 0.25rem;
+  --radius-2xl: 0.375rem;
 }
 
 :root {
@@ -29,23 +36,43 @@ body {
 :focus-visible {
   outline: 3px solid var(--color-marigold);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--color-night);
+}
+
+@layer base {
+  /* Only for big headings: it is hard to read when small. It has one weight, so no fake bold. */
+  h1,
+  h2:is(.text-xl, .text-2xl, .text-3xl) {
+    font-family: var(--font-display), serif;
+    font-synthesis: none;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
 }
 
 @layer components {
+  /* Carved window screens (jaali), drawn as a small repeating tile */
+  .jaali {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' fill='none' stroke='%23d3a24a'%3E%3Cpath d='M24 4l5.9 13.9L44 24l-14.1 6.1L24 44l-5.9-13.9L4 24l14.1-6.1zM10 10l11.5 4.3L24 4l2.5 10.3L38 10l-4.3 11.5L44 24l-10.3 2.5L38 38l-11.5-4.3L24 44l-2.5-10.3L10 38l4.3-11.5L4 24l10.3-2.5zM0 0l10 10M48 0L38 10M0 48l10-10M48 48L38 38M0 24h4M44 24h4M24 0v4M24 44v4'/%3E%3C/svg%3E");
+    opacity: 0.35;
+  }
   .btn {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-peacock px-5 py-2 text-center font-semibold text-white hover:bg-peacock-dark disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-peacock px-5 py-2 text-center font-semibold text-white transition-colors hover:bg-night disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-accent {
-    @apply bg-marigold text-ink hover:bg-[#e39512];
+    @apply bg-marigold bg-linear-to-b from-brass to-marigold text-ink hover:from-marigold;
   }
   .btn-danger {
     @apply bg-danger text-white hover:bg-[#821a14];
   }
   .btn-plain {
-    @apply border border-line bg-white text-peacock hover:bg-mist;
+    @apply border border-line bg-white text-peacock hover:border-peacock hover:bg-mist;
+  }
+  .btn-dark {
+    @apply border border-marigold bg-transparent text-white hover:bg-peacock;
   }
   .card {
-    @apply rounded-2xl border border-line bg-white;
+    @apply rounded-2xl border border-line bg-white shadow-[0_18px_40px_-30px_rgb(5_40_44/0.55)];
   }
   .input {
     @apply min-h-11 w-full min-w-0 rounded-lg border border-[#718785] bg-white px-3 py-2 text-ink;

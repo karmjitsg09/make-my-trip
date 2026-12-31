@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Empty, ErrorBox, FormError, Loading } from "../../components/Messages";
 import PriceNotes from "../../components/PriceNotes";
+import RoomView from "../../components/RoomView";
 import SaveChoice from "../../components/SaveChoice";
 import TravellerFields, { readTravellers } from "../../components/TravellerFields";
 import { day, nightsBetween, plural, rupees } from "../../lib/format";
@@ -54,7 +55,7 @@ export default function BookHotel() {
 
   return (
     <div className="page max-w-3xl">
-      <h1 className="text-3xl font-bold">Who is staying?</h1>
+      <h1 className="text-4xl">Who is staying?</h1>
       <section aria-label="Your stay" className="card mt-5 p-5">
         <h2 className="text-lg font-bold">{hotel.name}</h2>
         <p className="text-muted">
@@ -83,10 +84,18 @@ export default function BookHotel() {
         </div>
       </section>
 
+      <section aria-label="Look around the room" className="card mt-5 overflow-hidden">
+        <h2 className="p-5 text-lg font-bold">Look around: {room.name}</h2>
+        <RoomView key={room.name} name={room.name} large />
+        <div className="grid p-5 pt-2">
+          <a href="#travellers" className="btn btn-accent">Book this room</a>
+        </div>
+      </section>
+
       {upgrades.length > 0 && (
         <section aria-label="Upgrades" className="mt-5 grid gap-3 sm:grid-cols-2">
           {upgrades.map((r) => (
-            <div key={r.name} className="card flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-marigold p-4">
+            <div key={r.name} className="card flex flex-wrap items-center justify-between gap-3 border-marigold p-4">
               <p>
                 <strong className="block">{r.name}</strong>
                 +{rupees(r.stayPrice - room.stayPrice)} a room for the stay
@@ -105,7 +114,7 @@ export default function BookHotel() {
         </section>
       )}
 
-      <form onSubmit={submit} noValidate className="mt-6 grid gap-5">
+      <form id="travellers" onSubmit={submit} noValidate className="mt-6 grid scroll-mt-4 gap-5">
         <TravellerFields count={guests} error={error} />
         <FormError error={error} />
         <p className="text-muted">You’ll see the full price next. Your rooms are then held for 10 minutes.</p>

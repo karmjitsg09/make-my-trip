@@ -12,7 +12,7 @@ An internship project: a travel booking site inspired by MakeMyTrip.
 - Flight and hotel bookings with 10-minute seat/room holds and automatic expiry
 - Razorpay TEST mode payments (with server-side signature checks) or Demo payment fallback
 - Reviews of hotels and flights with stars, photos, replies, helpful votes and reports that an admin checks
-- Seat maps, seat and cabin upgrades, hotel rooms in 3D, and saved seat and room preferences
+- Seat maps, seat and cabin upgrades, 360° room photos, a 3D room model, and saved seat and room preferences
 - Prices that change with holidays and demand, a price history graph and price freeze
 - Live flight status from our own practice feed, with delay reasons, new arrival times and notifications
 - Recommendations with a reason for each one, which learn from "Helpful" and "Not for me"
@@ -95,7 +95,7 @@ since it was sent; the bank itself does not tell us. Public holidays are not cou
 - One database update checks that the chosen seats are free and takes them, so two people can never get the same seat.
 - Seats and rooms come back when a booking is cancelled or not paid in time.
 - The seat map asks for news every 5 seconds and the room list every 10 seconds.
-- The 3D rooms are made with CSS only. They show the kind of room, not a photo of it.
+- The 360° room photos show a similar real room, not the hotel’s own room, because the demo hotels are made up. If a phone or browser can’t show them, the 3D model (made with CSS only) is shown instead.
 
 ## Prices
 | Reason | Added to the standard price |
@@ -178,4 +178,4 @@ In `demo/demo`, run `.\mvnw.cmd test`. The tests do not use the real database.
 | DELETE | `/admin/reviews/{id}/replies/{replyId}` | Admins |
 
 ## Pictures and demo data
-The hotel pictures in `nextjs/my-app/public/images/hotels` are simple drawings made for this project. All airlines, flight numbers and hotels in the demo data are made up.
+The demo hotels are saved with simple drawings, and the website shows a real photo of a similar hotel instead (`HotelPicture.tsx`). The hotel photos and the home page photo are from Unsplash, free to use under the [Unsplash License](https://unsplash.com/license): Fabio Fistarol ([sagar-lehar-resort](https://unsplash.com/photos/qai_Clhyq0s)); Zoshua Colah ([coconut-lane-stay](https://unsplash.com/photos/kRGvZqCUIt4), [the-harbour-lantern](https://unsplash.com/photos/SXePqzrArfY), [garden-byte-hotel](https://unsplash.com/photos/awY6zBWL668)); Maverick Frame ([metro-nest-mumbai](https://unsplash.com/photos/-l1mdvHjaR4)); Dad hotel ([chandni-court-hotel](https://unsplash.com/photos/FCSDBKliyTQ)); Andreas Conrad FrontRowSociety ([rajpath-budget-inn](https://unsplash.com/photos/5uloPe0ltm0)); Ish Consul ([pearl-minar-suites](https://unsplash.com/photos/HzsNeQQqPkA)); Sasha Kaunas ([marina-breeze-hotel](https://unsplash.com/photos/xEaAoizNFV8)); Thilina Alagiyawanna ([howrah-heritage-house](https://unsplash.com/photos/jovr2uleMYg)); rashid khreiss ([pine-ridge-retreat](https://unsplash.com/photos/nB6kI5sxdVc)); Roberto Nickson ([hero](https://unsplash.com/photos/MA82mPIZeGI)). The 360° room photos in `nextjs/my-app/public/images/rooms` are by Greg Zaal from Poly Haven ([Cabin](https://polyhaven.com/a/cabin), [Hotel Room](https://polyhaven.com/a/hotel_room) and [Lythwood Room](https://polyhaven.com/a/lythwood_room)), free to use under CC0. They were made smaller for this website. All airlines, flight numbers and hotels in the demo data are made up.

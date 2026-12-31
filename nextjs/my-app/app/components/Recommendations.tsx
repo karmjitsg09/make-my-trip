@@ -33,9 +33,9 @@ export default function Recommendations() {
   }
 
   return (
-    <section className="mb-10">
+    <section className="mb-14">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 className="text-2xl font-bold">For you, {session.user.firstname}</h2>
+        <h2 className="text-3xl">For you, {session.user.firstname}</h2>
         {hidden && (
           <button
             type="button"
@@ -65,9 +65,12 @@ function Card({ item, onMark }: { item: Recommendation; onMark: (helpful: boolea
   return (
     <li className="card relative flex flex-col">
       {item.type === "HOTEL" ? (
-        <HotelPicture src={item.image ?? undefined} alt="" className="h-32 w-full rounded-t-2xl" />
+        <HotelPicture src={item.image ?? undefined} name={item.title} alt="" className="h-44 w-full rounded-t-2xl" />
       ) : (
-        <p aria-hidden className="flex h-32 items-end rounded-t-2xl bg-peacock p-4 text-4xl font-extrabold text-white">{item.city}</p>
+        <p aria-hidden className="relative flex h-44 items-end overflow-hidden rounded-t-2xl bg-garnet p-5 font-display text-4xl text-brass">
+          <span className="jaali absolute inset-0 mask-b-from-0% mask-b-to-80%" />
+          <span className="relative">{item.city}</span>
+        </p>
       )}
       <div className="flex flex-1 flex-col gap-2 p-5">
         <p className="font-semibold text-peacock">{item.headline}</p>

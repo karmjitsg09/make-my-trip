@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { Field, SelectField } from "../../components/Field";
 import { Stars } from "../../components/HotelCard";
-import HotelPicture from "../../components/HotelPicture";
+import HotelPicture, { isDrawing } from "../../components/HotelPicture";
 import { ErrorBox, Loading } from "../../components/Messages";
 import { RatingLink } from "../../components/Rating";
 import Reviews from "../../components/Reviews";
@@ -64,12 +64,13 @@ export default function HotelDetails({ id }: { id: string }) {
   return (
     <>
       <Stars count={hotel.starRating} />
-      <h1 className="text-3xl font-bold">{hotel.name}</h1>
+      <h1 className="text-4xl">{hotel.name}</h1>
       <p className="text-muted">
         {hotel.address}
       </p>
       <RatingLink summary={ratingOf(id)} href="#reviews" />
-      <HotelPicture src={hotel.images[0]} alt={`Drawing of ${hotel.name}`} className="mt-5 h-56 w-full rounded-2xl sm:h-80" />
+      <HotelPicture src={hotel.images[0]} name={hotel.name} alt={isDrawing(hotel.images[0]) ? `A hotel like ${hotel.name}` : hotel.name} className="mt-5 h-64 w-full rounded-2xl border-b-2 border-marigold sm:h-[28rem]" />
+      {isDrawing(hotel.images[0]) && <p className="mt-2 text-sm text-muted">A photo of a similar hotel. This demo hotel is made up.</p>}
       {hotel.description && <p className="mt-5 max-w-prose">{hotel.description}</p>}
       <ul className="mt-4 flex flex-wrap gap-2">
         {hotel.amenities.map((name) => (

@@ -68,7 +68,7 @@ export default function BookFlight() {
 
   return (
     <div className="page max-w-3xl">
-      <h1 className="text-3xl font-bold">Who is flying?</h1>
+      <h1 className="text-4xl">Who is flying?</h1>
       <section aria-label="Your flight" className="card mt-5 p-5">
         <p className="mb-4 flex flex-wrap justify-between gap-2">
           <strong>
@@ -96,7 +96,7 @@ export default function BookFlight() {
       {upgrades.length > 0 && (
         <section aria-label="Upgrades" className="mt-5 grid gap-3 sm:grid-cols-2">
           {upgrades.map((c) => (
-            <div key={c.type} className="card flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-marigold p-4">
+            <div key={c.type} className="card flex flex-wrap items-center justify-between gap-3 border-marigold p-4">
               <p>
                 <strong className="block">{CABIN_NAMES[c.type]}</strong>
                 +{rupees(c.price - cabin.price)} a seat

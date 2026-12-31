@@ -12,6 +12,8 @@ import { openRazorpay } from "../../lib/razorpay";
 import { SITE_NAME } from "../../lib/site";
 import type { Booking, PaymentStart } from "../../lib/types";
 
+const TEST_CARDS = "https://razorpay.com/docs/payments/payments/test-card-details/";
+
 export default function PayBooking({ id }: { id: string }) {
   const path = `/bookings/${encodeURIComponent(id)}`;
   const router = useRouter();
@@ -88,7 +90,7 @@ export default function PayBooking({ id }: { id: string }) {
 
   return (
     <div className="page max-w-2xl">
-      <h1 className="text-3xl font-bold">Check and pay</h1>
+      <h1 className="text-4xl">Check and pay</h1>
       <p role="timer" className="mt-4 rounded-xl bg-marigold-soft p-4">
         Held for you for <strong className="text-lg tabular-nums">{clock}</strong>
       </p>
@@ -112,11 +114,17 @@ export default function PayBooking({ id }: { id: string }) {
         {payment && (
           <section aria-label="Payment" className="card grid gap-3 border-2 border-marigold p-5">
             <h2 className="text-xl font-bold">{payment.label}</h2>
-            <p>
-              {payment.mode === "DEMO"
-                ? "This is a demo. No card is needed and no money is taken."
-                : "Test mode. Use a Razorpay test card. No real money is taken."}
-            </p>
+            {payment.mode === "DEMO" ? (
+              <p>This is a demo. No card is needed and no money is taken.</p>
+            ) : (
+              <>
+                <p>Test mode. No real money is taken, so please don’t use your own card or UPI ID.</p>
+                <p>
+                  In the Razorpay window, choose UPI and enter <strong>success@razorpay</strong>. You can also use one of{" "}
+                  <a className="link" href={TEST_CARDS} target="_blank" rel="noreferrer">Razorpay’s test cards</a>.
+                </p>
+              </>
+            )}
             <button type="button" className="btn btn-accent" onClick={pay} disabled={busy}>
               {busy ? "Confirming…" : `${payment.mode === "DEMO" ? "Demo pay" : "Test pay"} ${rupees(payment.amount)}`}
             </button>

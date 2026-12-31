@@ -15,11 +15,13 @@ export function Stars({ count }: { count: number }) {
 // query carries the chosen dates and guests to the hotel page
 export default function HotelCard({ hotel, query = "", rating }: { hotel: Hotel; query?: string; rating?: ReviewSummary }) {
   return (
-    <li className="card flex flex-col overflow-hidden">
-      <HotelPicture src={hotel.images[0]} alt="" className="h-44 w-full" />
+    <li className="card group flex flex-col overflow-hidden">
+      <div className="overflow-hidden border-b-2 border-marigold">
+        <HotelPicture src={hotel.images[0]} name={hotel.name} alt="" className="h-56 w-full motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-105" />
+      </div>
       <div className="flex flex-1 flex-col p-5">
         <Stars count={hotel.starRating} />
-        <h2 className="text-lg font-bold">{hotel.name}</h2>
+        <h2 className="mt-1 text-xl">{hotel.name}</h2>
         <p className="text-sm text-muted">{hotel.address}</p>
         <RatingLink summary={rating} href={`/hotels/${hotel.id}${query}#reviews`} />
         <p className="mt-2 text-sm">{hotel.amenities.slice(0, 3).join(" · ")}</p>

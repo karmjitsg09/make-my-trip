@@ -21,7 +21,7 @@ export default function AdminUsers() {
 
   return (
     <>
-      <h1 className="text-3xl font-bold">Users</h1>
+      <h1 className="text-4xl">Users</h1>
       <form onSubmit={search} className="card my-5 grid items-end gap-4 p-5 sm:grid-cols-[1fr_12rem_auto]">
         <Field label="Name or email" type="search" maxLength={60} value={typed} onChange={(e) => setTyped(e.target.value)} />
         <SelectField label="Account type" value={filters.role} onChange={(e) => setFilters({ ...filters, role: e.target.value, page: "0" })}>

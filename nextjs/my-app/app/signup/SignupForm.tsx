@@ -38,7 +38,7 @@ export default function SignupForm() {
 
   return (
     <div className="page max-w-md">
-      <h1 className="text-3xl font-bold">Create your account</h1>
+      <h1 className="text-4xl">Create your account</h1>
       <form onSubmit={submit} noValidate className="card mt-6 grid gap-4 p-5">
         <FormError error={error} />
         <Field label="First name" name="firstname" autoComplete="given-name" error={error} />

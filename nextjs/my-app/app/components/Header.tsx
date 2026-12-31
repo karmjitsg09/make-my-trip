@@ -29,14 +29,14 @@ export default function Header() {
   }
 
   return (
-    <header className="border-b border-line bg-white">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 px-4 py-3 sm:px-6">
-        <Link href="/" onClick={close} className="text-xl font-extrabold tracking-tight text-peacock">
+    <header className="border-b border-marigold/50 bg-night text-white">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 px-4 py-3.5 sm:px-6">
+        <Link href="/" onClick={close} className="font-display text-2xl text-brass">
           {SITE_NAME}
         </Link>
         <button
           type="button"
-          className="btn btn-plain md:hidden"
+          className="btn btn-dark md:hidden"
           aria-expanded={open}
           aria-controls="site-menu"
           onClick={() => setOpen(!open)}
@@ -56,7 +56,7 @@ export default function Header() {
                 href={link.href}
                 onClick={close}
                 aria-current={current ? "page" : undefined}
-                className={`rounded-lg px-3 py-2.5 font-medium hover:bg-mist ${current ? "bg-marigold-soft" : ""}`}
+                className={`px-3 py-2.5 font-medium underline-offset-8 decoration-marigold decoration-2 hover:text-brass ${current ? "text-brass underline" : ""}`}
               >
                 {link.label}
                 {link.href === "/status" && news > 0 && (
@@ -69,16 +69,16 @@ export default function Header() {
             );
           })}
           {ready && session && (
-            <button type="button" onClick={logOut} className="btn btn-plain">
+            <button type="button" onClick={logOut} className="btn btn-dark">
               Log out
             </button>
           )}
           {ready && !session && (
             <>
-              <Link href="/login" onClick={close} className="btn btn-plain">
+              <Link href="/login" onClick={close} className="btn btn-dark">
                 Log in
               </Link>
-              <Link href="/signup" onClick={close} className="btn">
+              <Link href="/signup" onClick={close} className="btn btn-accent">
                 Sign up
               </Link>
             </>

@@ -33,7 +33,7 @@ export default function LoginForm() {
 
   return (
     <div className="page max-w-md">
-      <h1 className="text-3xl font-bold">Log in</h1>
+      <h1 className="text-4xl">Log in</h1>
       {next !== "/" && <p className="mt-2 text-muted">Log in to continue. We’ll take you back to where you were.</p>}
       <form onSubmit={submit} noValidate className="card mt-6 grid gap-4 p-5">
         <FormError error={error} />

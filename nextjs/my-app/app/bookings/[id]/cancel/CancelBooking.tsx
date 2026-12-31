@@ -48,7 +48,7 @@ export default function CancelBooking({ id }: { id: string }) {
   if (loadError) {
     return (
       <div className="page max-w-2xl">
-        <h1 className="mb-5 text-3xl font-bold">Cancel booking</h1>
+        <h1 className="mb-5 text-4xl">Cancel booking</h1>
         <ErrorBox error={loadError} onRetry={() => { reloadBooking(); reloadPreview(); }} />
         <Link href={`/bookings/${id}`} className="btn btn-plain mt-4">Back to the booking</Link>
       </div>
@@ -58,7 +58,7 @@ export default function CancelBooking({ id }: { id: string }) {
 
   return (
     <div className="page max-w-2xl">
-      <h1 className="text-3xl font-bold">Cancel booking</h1>
+      <h1 className="text-4xl">Cancel booking</h1>
       <div className="card mt-5">
         <div className="p-5">
           <p className="mb-3 text-sm text-muted">{booking.reference}</p>

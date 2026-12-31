@@ -32,7 +32,7 @@ export default function Profile() {
   ];
   return (
     <div className="page max-w-2xl">
-      <h1 className="text-3xl font-bold">Your profile</h1>
+      <h1 className="text-4xl">Your profile</h1>
       {editing ? (
         <EditProfile user={user} onDone={done} onCancel={() => setEditing(false)} />
       ) : (

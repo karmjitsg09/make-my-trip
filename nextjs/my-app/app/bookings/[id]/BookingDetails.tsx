@@ -47,7 +47,7 @@ export default function BookingDetails({ id }: { id: string }) {
 
   return (
     <div className="page max-w-2xl">
-      <h1 className="text-3xl font-bold">{HEADINGS[status]}</h1>
+      <h1 className="text-4xl">{HEADINGS[status]}</h1>
       <div className="card mt-5">
         <div className="p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">

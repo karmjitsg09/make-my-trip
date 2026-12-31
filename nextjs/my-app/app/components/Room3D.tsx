@@ -24,18 +24,25 @@ const lamp = (x: number): Box[] => [
   { x, z: -135, w: 24, h: 20, d: 24, color: "#ffd166", up: 66 },
 ];
 
-const ROOMS: Record<"standard" | "deluxe" | "suite", Room> = {
+export type RoomKind = "standard" | "deluxe" | "suite";
+
+export function roomKind(name: string): RoomKind {
+  const lower = name.toLowerCase();
+  return lower.includes("suite") ? "suite" : lower.includes("deluxe") ? "deluxe" : "standard";
+}
+
+const ROOMS: Record<RoomKind, Room> = {
   standard: { wall: "#dfe9ea", floor: "#c9a47c", boxes: [...bed(-60, 110, "#4d8fb0"), ...lamp(30), { x: 130, z: -80, w: 60, h: 62, d: 110, color: "#a5784f" }, { x: 88, z: -80, w: 34, h: 36, d: 34, color: "#35585c" }] },
   deluxe: { wall: "#e2ebe4", floor: "#b98d62", boxes: [...bed(-30, 170, "#3f8f7a"), ...lamp(-145), ...lamp(85), { x: 140, z: 40, w: 50, h: 34, d: 70, color: "#c96f4a" }, { x: 160, z: 40, w: 12, h: 66, d: 70, color: "#b35f3c" }] },
   suite: { wall: "#efe6da", floor: "#8f6a4a", boxes: [...bed(-65, 180, "#8a4f7d"), ...lamp(55), { x: 130, z: -20, w: 56, h: 34, d: 150, color: "#2f6f76" }, { x: 156, z: -20, w: 14, h: 68, d: 150, color: "#275d63" }, { x: 75, z: 5, w: 44, h: 24, d: 70, color: "#d9b382" }, { x: -165, z: 90, w: 20, h: 30, d: 100, color: "#5f3f29" }, { x: -170, z: 90, w: 5, h: 58, d: 90, color: "#20282a", up: 34 }] },
 };
 
-export default function Room3D({ name }: { name: string }) {
+// "large" is for the booking page, where the room has the full width.
+export default function Room3D({ name, large = false }: { name: string; large?: boolean }) {
   const [turn, setTurn] = useState(-28);
   const [tilt, setTilt] = useState(22);
   const drag = useRef<{ x: number; y: number; turn: number; tilt: number } | null>(null);
-  const lower = name.toLowerCase();
-  const kind = lower.includes("suite") ? "suite" : lower.includes("deluxe") ? "deluxe" : "standard";
+  const kind = roomKind(name);
   const room = ROOMS[kind];
 
   return (
@@ -43,7 +50,7 @@ export default function Room3D({ name }: { name: string }) {
       <div
         role="img"
         aria-label={`3D model of a ${kind} room`}
-        className="h-64 cursor-grab touch-pan-y select-none overflow-hidden active:cursor-grabbing"
+        className={`${large ? "h-64 sm:h-96" : "h-64"} cursor-grab touch-pan-y select-none overflow-hidden active:cursor-grabbing`}
         style={{ perspective: "1000px" }}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -57,7 +64,7 @@ export default function Room3D({ name }: { name: string }) {
         onPointerUp={() => (drag.current = null)}
         onPointerCancel={() => (drag.current = null)}
       >
-        <div className="relative left-1/2 top-[46%] size-0" style={{ transformStyle: "preserve-3d", transform: `scale(0.58) rotateX(${-tilt}deg) rotateY(${turn}deg)` }}>
+        <div className={`relative left-1/2 top-[46%] size-0 scale-[0.58] ${large ? "sm:scale-[0.9]" : ""}`} style={{ transformStyle: "preserve-3d", transform: `rotateX(${-tilt}deg) rotateY(${turn}deg)` }}>
           {/* The walls look inwards. The browser hides the ones between you and the room. */}
           <Face w={W} h={H} color={room.wall} move={`translateZ(${-D / 2}px)`}>
             <span className="absolute right-6 top-6 h-24 w-28 border-8 border-white bg-[#bfe3f5]" />

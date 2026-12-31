@@ -25,7 +25,7 @@ export default function FlightAlerts() {
   return (
     <div role="status" aria-label="Flight news" className="fixed inset-x-4 bottom-4 z-40 grid gap-2 sm:left-auto sm:w-96">
       {alerts.map((alert) => (
-        <div key={alert.id} className="flex items-start gap-3 rounded-xl border border-line border-l-4 border-l-marigold bg-white p-4 shadow-lg">
+        <div key={alert.id} className="flex items-start gap-3 rounded-xl border border-marigold bg-white p-4 shadow-lg">
           <div className="min-w-0 flex-1">
             <p className="font-bold">{alert.title}</p>
             <p className="text-sm text-muted">{alert.text}</p>

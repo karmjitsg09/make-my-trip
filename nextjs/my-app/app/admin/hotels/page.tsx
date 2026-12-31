@@ -27,7 +27,7 @@ export default function AdminHotels() {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">Hotels</h1>
+        <h1 className="text-4xl">Hotels</h1>
         <Link href="/admin/hotels/new" className="btn">Add a hotel</Link>
       </div>
       <form onSubmit={search} className="card mt-5 flex flex-wrap items-end gap-4 p-5">

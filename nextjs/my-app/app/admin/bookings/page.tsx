@@ -18,7 +18,7 @@ export default function AdminBookings() {
 
   return (
     <>
-      <h1 className="text-3xl font-bold">Bookings</h1>
+      <h1 className="text-4xl">Bookings</h1>
       <div className="card my-5 grid gap-4 p-5 sm:grid-cols-2">
         <SelectField label="Status" value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value, page: "0" })}>
           <option value="">Any status</option>

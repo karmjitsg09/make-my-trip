@@ -33,7 +33,7 @@ export default function AdminReviews() {
 
   return (
     <>
-      <h1 className="text-3xl font-bold">Reported reviews</h1>
+      <h1 className="text-4xl">Reported reviews</h1>
       <p className="mb-5 mt-1 text-muted">Keep a review if it is fine. Removing it hides it from everyone and from the rating.</p>
       {problem && <div className="mb-4"><ErrorBox error={problem} /></div>}
       {error && <ErrorBox error={error} onRetry={reload} />}
