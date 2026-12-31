@@ -1,6 +1,7 @@
 package com.makemytrip.demo.services;
 
 import com.makemytrip.demo.dto.CabinOffer;
+import com.makemytrip.demo.dto.FareDay;
 import com.makemytrip.demo.dto.FlightRequest;
 import com.makemytrip.demo.dto.FlightResponse;
 import com.makemytrip.demo.dto.FlightSearchRequest;
@@ -27,14 +28,18 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
 @Service
 public class FlightServices {
+
+    private static final int CALENDAR_DAYS = 7;
 
     private final FlightRepositary flightRepositary;
     private final FlightSearchRepositary flightSearch;
@@ -57,12 +62,7 @@ public class FlightServices {
     }
 
     public PageResponse<FlightResponse> search(FlightSearchRequest request) {
-        if (request.date() != null && request.date().isBefore(LocalDate.now(FlightSearchRepositary.INDIA))) {
-            throw badRequest("Travel date cannot be in the past");
-        }
-        if (request.from() != null && request.from().equalsIgnoreCase(request.to())) {
-            throw badRequest("From and to airports must be different");
-        }
+        checkDateAndRoute(request);
         if (request.minPrice() != null && request.maxPrice() != null
                 && request.minPrice().compareTo(request.maxPrice()) > 0) {
             throw badRequest("Minimum price cannot be more than maximum price");
@@ -74,8 +74,42 @@ public class FlightServices {
         return PageResponse.of(items, request.page(), request.size(), flightSearch.count(request));
     }
 
+    private void checkDateAndRoute(FlightSearchRequest request) {
+        if (request.date() != null && request.date().isBefore(LocalDate.now(FlightSearchRepositary.INDIA))) {
+            throw badRequest("Travel date cannot be in the past");
+        }
+        if (request.from() != null && request.from().equalsIgnoreCase(request.to())) {
+            throw badRequest("From and to airports must be different");
+        }
+    }
+
+    // The cheapest price of each day around the chosen date, so people can see which day saves money.
+    public List<FareDay> fareCalendar(FlightSearchRequest request) {
+        if (request.from() == null || request.to() == null || request.date() == null) {
+            throw badRequest("Choose both cities and a date");
+        }
+        checkDateAndRoute(request);
+        LocalDate today = LocalDate.now(FlightSearchRepositary.INDIA);
+        LocalDate threeBefore = request.date().minusDays(CALENDAR_DAYS / 2);
+        LocalDate firstDay = threeBefore.isBefore(today) ? today : threeBefore;
+
+        Map<LocalDate, BigDecimal> cheapest = new HashMap<>();
+        for (Flight flight : flightSearch.findFromDay(request, firstDay, CALENDAR_DAYS)) {
+            LocalDate day = flight.getDepartureTime().atZone(FlightSearchRepositary.INDIA).toLocalDate();
+            cheapestMatch(flight, request).ifPresent(price -> cheapest.merge(day, price, BigDecimal::min));
+        }
+        return firstDay.datesUntil(firstDay.plusDays(CALENDAR_DAYS))
+                .map(day -> new FareDay(day, cheapest.get(day), priceEngine.calendarNote(day))).toList();
+    }
+
     public FlightResponse getPublic(String id) {
         return toResponse(findOpen(id));
+    }
+
+    // Hidden and deleted flights are left out.
+    List<FlightResponse> allOpen(List<String> ids) {
+        return ids.isEmpty() ? List.of() : flightRepositary.findAllById(ids).stream()
+                .filter(Flight::isActive).map(this::toResponse).toList();
     }
 
     // The database knows only the standard price, so the live prices are compared here.

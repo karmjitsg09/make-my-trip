@@ -34,8 +34,8 @@ export default function LoginForm() {
   return (
     <div className="page max-w-md">
       <h1 className="text-4xl">Log in</h1>
-      {next !== "/" && <p className="mt-2 text-muted">Log in to continue. We’ll take you back to where you were.</p>}
-      <form onSubmit={submit} noValidate className="card mt-6 grid gap-4 p-5">
+      {next !== "/" && <p className="mt-2 text-white/85">Log in to continue. We’ll take you back to where you were.</p>}
+      <form onSubmit={submit} noValidate className="card mt-6 grid gap-4 p-5 text-ink sm:p-7">
         <FormError error={error} />
         <Field label="Email" name="email" type="email" autoComplete="email" error={error} />
         <Field label="Password" name="password" type="password" autoComplete="current-password" error={error} />
@@ -45,7 +45,7 @@ export default function LoginForm() {
       </form>
       <p className="mt-4">
         New here?{" "}
-        <Link className="link" href={`/signup?next=${encodeURIComponent(next)}`}>
+        <Link className="link text-brass hover:text-white" href={`/signup?next=${encodeURIComponent(next)}`}>
           Create an account
         </Link>
       </p>

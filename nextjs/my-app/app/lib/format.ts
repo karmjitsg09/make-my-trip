@@ -27,6 +27,12 @@ export function day(iso: string): string {
   }).format(date);
 }
 
+// "Thu 7 Jan", for narrow places
+export function shortDay(isoDay: string): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" })
+    .format(new Date(`${isoDay}T00:00:00Z`)).replace(",", "");
+}
+
 export function duration(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   return `${hours ? `${hours}h ` : ""}${minutes % 60}m`;

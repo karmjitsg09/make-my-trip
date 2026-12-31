@@ -218,6 +218,12 @@ public class HotelServices {
         return HotelResponse.from(findOpen(id));
     }
 
+    // Hidden and deleted hotels are left out.
+    List<HotelResponse> allOpen(List<String> ids) {
+        return ids.isEmpty() ? List.of() : hotelRepositary.findAllById(ids).stream()
+                .filter(Hotel::isActive).map(HotelResponse::from).toList();
+    }
+
     public HotelResponse create(HotelRequest request) {
         return save(copy(request, new Hotel()));
     }

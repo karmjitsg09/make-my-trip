@@ -73,6 +73,22 @@ export type PriceHistory = {
   changes: { oldPrice: number; newPrice: number; reason: string; at: string; sample: boolean }[];
 };
 
+// price is null when no flight has enough seats that day.
+export type FareDay = { date: string; price: number | null; note: string | null };
+
+// priceNow is null when it is hidden, cancelled or sold out. cabin is the cheapest one, only for flights.
+export type SavedItem = {
+  type: "FLIGHT" | "HOTEL";
+  targetId: string;
+  title: string;
+  city: string;
+  image: string | null;
+  departureTime: string | null;
+  cabin: CabinType | null;
+  savedPrice: number;
+  priceNow: number | null;
+};
+
 export type PriceFreeze = {
   id: string;
   type: "FLIGHT" | "HOTEL";

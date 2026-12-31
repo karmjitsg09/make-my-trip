@@ -6,6 +6,7 @@ import { useState } from "react";
 import { FlightRoute } from "../../components/FlightCard";
 import { Empty, ErrorBox, FormError, Loading } from "../../components/Messages";
 import PriceNotes from "../../components/PriceNotes";
+import RefundPolicy from "../../components/RefundPolicy";
 import SaveChoice from "../../components/SaveChoice";
 import SeatMap from "../../components/SeatMap";
 import TravellerFields, { readTravellers } from "../../components/TravellerFields";
@@ -171,6 +172,7 @@ export default function BookFlight() {
           )}
         </section>
 
+        <RefundPolicy type="FLIGHT" />
         <FormError error={error} />
         <p className="text-muted">You’ll see the full price next. Your seats are then held for 10 minutes.</p>
         <button className="btn btn-accent" disabled={busy}>

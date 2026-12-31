@@ -39,7 +39,7 @@ export default function SignupForm() {
   return (
     <div className="page max-w-md">
       <h1 className="text-4xl">Create your account</h1>
-      <form onSubmit={submit} noValidate className="card mt-6 grid gap-4 p-5">
+      <form onSubmit={submit} noValidate className="card mt-6 grid gap-4 p-5 text-ink sm:p-7">
         <FormError error={error} />
         <Field label="First name" name="firstname" autoComplete="given-name" error={error} />
         <Field label="Last name (optional)" name="lastname" autoComplete="family-name" error={error} />
@@ -59,7 +59,7 @@ export default function SignupForm() {
       </form>
       <p className="mt-4">
         Already have an account?{" "}
-        <Link className="link" href={`/login?next=${encodeURIComponent(next)}`}>
+        <Link className="link text-brass hover:text-white" href={`/login?next=${encodeURIComponent(next)}`}>
           Log in
         </Link>
       </p>

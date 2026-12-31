@@ -18,14 +18,9 @@ export default function FlightStatusPage() {
   const { ready, session } = useSession();
   return (
     <div className="page">
-      <h1 className="text-4xl">Flight status</h1>
-      <p className="mt-1 max-w-prose text-muted">
-        Track flights to hear about delays, boarding and new arrival times. The news comes from our own practice feed, not
-        from a real airline.
-      </p>
       {ready && session && <MyFlights />}
       {ready && !session && (
-        <p className="card mt-5 p-5">
+        <p className="card p-5">
           <Link href="/login?next=/status" className="link">Log in</Link> to track flights and get notifications.
         </p>
       )}
@@ -50,7 +45,7 @@ function MyFlights() {
   }
 
   return (
-    <section className="mt-6">
+    <section>
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="mr-auto text-2xl font-bold">My tracked flights</h2>
         <NotificationButton />

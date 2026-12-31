@@ -32,12 +32,11 @@ export default function Profile() {
   ];
   return (
     <div className="page max-w-2xl">
-      <h1 className="text-4xl">Your profile</h1>
       {editing ? (
         <EditProfile user={user} onDone={done} onCancel={() => setEditing(false)} />
       ) : (
         <>
-          <dl className="card mt-5 divide-y divide-line px-5">
+          <dl className="card divide-y divide-line px-5">
             {rows.map(([name, value]) => (
               <div key={name} className="grid gap-1 py-4 sm:grid-cols-[10rem_1fr]">
                 <dt className="text-muted">{name}</dt>
@@ -79,7 +78,7 @@ function EditProfile({ user, onDone, onCancel }: { user: User; onDone: (user: Us
   }
 
   return (
-    <form onSubmit={submit} noValidate className="card mt-5 grid gap-4 p-5 sm:grid-cols-2">
+    <form onSubmit={submit} noValidate className="card grid gap-4 p-5 sm:grid-cols-2">
       <Field label="First name" name="firstname" autoComplete="given-name" maxLength={50} defaultValue={user.firstname} error={error} />
       <Field label="Last name (optional)" name="lastname" autoComplete="family-name" maxLength={50} defaultValue={user.lastname ?? ""} error={error} />
       <Field label="Phone (optional)" name="phoneNumber" type="tel" autoComplete="tel" maxLength={20} defaultValue={user.phoneNumber ?? ""} error={error} />

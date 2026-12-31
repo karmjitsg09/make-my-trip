@@ -1,5 +1,6 @@
 package com.makemytrip.demo.controllers;
 
+import com.makemytrip.demo.dto.FareDay;
 import com.makemytrip.demo.dto.FlightResponse;
 import com.makemytrip.demo.dto.FlightSearchRequest;
 import com.makemytrip.demo.dto.FlightStatusResponse;
@@ -38,6 +39,12 @@ public class FlightController {
     @GetMapping
     public PageResponse<FlightResponse> search(@Valid @ModelAttribute FlightSearchRequest request) {
         return flightServices.search(request);
+    }
+
+    // The cheapest price of each day around the chosen date
+    @GetMapping("/fare-calendar")
+    public List<FareDay> fareCalendar(@Valid @ModelAttribute FlightSearchRequest request) {
+        return flightServices.fareCalendar(request);
     }
 
     @GetMapping("/live")

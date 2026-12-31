@@ -5,10 +5,12 @@ import { useId, useState } from "react";
 import { api, toApiError } from "../lib/api";
 import { useApi } from "../lib/hooks";
 import { useSession } from "../lib/session";
+import { cityPhoto } from "../lib/site";
 import type { Recommendation } from "../lib/types";
 import HotelPicture from "./HotelPicture";
+import SaveButton from "./SaveButton";
 
-// Suggestions from the user's own trips, from similar travellers and from their clicks below.
+// Suggestions from the user's own trips, saved places, similar travellers and their clicks below.
 export default function Recommendations() {
   const { session } = useSession();
   const { data, setData } = useApi<Recommendation[]>(session ? "/recommendations" : null);
@@ -65,11 +67,17 @@ function Card({ item, onMark }: { item: Recommendation; onMark: (helpful: boolea
   return (
     <li className="card relative flex flex-col">
       {item.type === "HOTEL" ? (
-        <HotelPicture src={item.image ?? undefined} name={item.title} alt="" className="h-44 w-full rounded-t-2xl" />
+        <>
+          <HotelPicture src={item.image ?? undefined} name={item.title} alt="" className="h-48 w-full rounded-t-2xl" />
+          <SaveButton type="HOTEL" targetId={item.id} name={item.title} className="absolute right-3 top-3" />
+        </>
       ) : (
-        <p aria-hidden className="relative flex h-44 items-end overflow-hidden rounded-t-2xl bg-garnet p-5 font-display text-4xl text-brass">
-          <span className="jaali absolute inset-0 mask-b-from-0% mask-b-to-80%" />
-          <span className="relative">{item.city}</span>
+        <p
+          aria-hidden
+          className="flex h-48 items-end rounded-t-2xl bg-garnet bg-cover bg-center p-5 font-display text-4xl text-white"
+          style={{ backgroundImage: `linear-gradient(transparent 35%, rgb(5 40 44 / 0.85)), url(${cityPhoto(item.city)})` }}
+        >
+          {item.city}
         </p>
       )}
       <div className="flex flex-1 flex-col gap-2 p-5">

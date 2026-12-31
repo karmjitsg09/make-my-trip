@@ -144,6 +144,32 @@ class PricingTests {
     }
 
     @Test
+    void theFareCalendarShowsTheCheapestPriceOfEachDay() throws Exception {
+        Flight cheaper = flight("f2", "4000.00", 100, 100);
+        Flight nextDay = flight("f3", "4500.00", 100, 100);
+        nextDay.setDepartureTime(nextDay.getDepartureTime().plusSeconds(86400));
+        when(flightSearch.findFromDay(any(), any(), anyInt())).thenReturn(List.of(flight, cheaper, nextDay));
+
+        String search = "/flights/fare-calendar?from=DEL&to=BOM&date=";
+        mockMvc.perform(get(search + HOLIDAY)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(7))
+                .andExpect(jsonPath("$[3].date").value(HOLIDAY.toString()))
+                .andExpect(jsonPath("$[3].price").value(4800)) // 4000 + 20%
+                .andExpect(jsonPath("$[3].note").value("Holiday or peak dates (+20%)"))
+                .andExpect(jsonPath("$[4].price").value(4500))
+                .andExpect(jsonPath("$[4].note").isEmpty())
+                .andExpect(jsonPath("$[0].price").isEmpty());
+
+        // Days that are over are not shown.
+        LocalDate today = LocalDate.now(FlightSearchRepositary.INDIA);
+        mockMvc.perform(get(search + today)).andExpect(jsonPath("$[0].date").value(today.toString()))
+                .andExpect(jsonPath("$.length()").value(7));
+        mockMvc.perform(get(search + today.minusDays(1))).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/flights/fare-calendar?from=DEL&date=" + HOLIDAY)).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/flights/fare-calendar?from=DEL&to=DEL&date=" + HOLIDAY)).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void theBillListsEveryAdjustment() throws Exception {
         // 2 x 5000 + 2 x 1000 holiday = 12000, plus 12% tax
         bookFlight(2).andExpect(status().isCreated())

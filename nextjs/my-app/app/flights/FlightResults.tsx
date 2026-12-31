@@ -1,6 +1,7 @@
 "use client";
 
 import { SelectField } from "../components/Field";
+import FareCalendar from "../components/FareCalendar";
 import FlightCard from "../components/FlightCard";
 import FlightSearchForm from "../components/FlightSearchForm";
 import FilterPanel from "../components/FilterPanel";
@@ -66,6 +67,13 @@ export default function FlightResults() {
         </FilterPanel>
 
         <section aria-label="Results" className="min-w-0">
+          {get("from") && get("to") && get("date") && (
+            <FareCalendar
+              query={pick(["from", "to", "date", "passengers", "cabin"]).toString()}
+              date={get("date")}
+              onPick={(date) => setFilters({ date })}
+            />
+          )}
           {error && <ErrorBox error={error} onRetry={reload} />}
           {!error && !data && <Loading text="Finding flights…" />}
           {data && data.items.length === 0 && (

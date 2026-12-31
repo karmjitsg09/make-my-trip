@@ -102,7 +102,7 @@ export function FrozenPrices() {
   const { data } = useApi<PriceFreeze[]>("/price-freezes");
   if (!data?.length) return null;
   return (
-    <section className="mt-6">
+    <section className="mb-8">
       <h2 className="text-xl font-bold">Prices you froze</h2>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2">
         {data.map((freeze) => {

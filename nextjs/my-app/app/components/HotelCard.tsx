@@ -3,6 +3,7 @@ import { rupees } from "../lib/format";
 import type { Hotel, ReviewSummary } from "../lib/types";
 import HotelPicture from "./HotelPicture";
 import { RatingLink } from "./Rating";
+import SaveButton from "./SaveButton";
 
 export function Stars({ count }: { count: number }) {
   return (
@@ -15,7 +16,8 @@ export function Stars({ count }: { count: number }) {
 // query carries the chosen dates and guests to the hotel page
 export default function HotelCard({ hotel, query = "", rating }: { hotel: Hotel; query?: string; rating?: ReviewSummary }) {
   return (
-    <li className="card group flex flex-col overflow-hidden">
+    <li className="card group relative flex flex-col overflow-hidden">
+      <SaveButton type="HOTEL" targetId={hotel.id} name={hotel.name} className="absolute right-3 top-3 z-10" />
       <div className="overflow-hidden border-b-2 border-marigold">
         <HotelPicture src={hotel.images[0]} name={hotel.name} alt="" className="h-56 w-full motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-105" />
       </div>

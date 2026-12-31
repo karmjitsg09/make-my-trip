@@ -12,9 +12,10 @@ import java.util.Set;
 // Gives every hotel and city a score for one traveller. Four things count:
 //   1. places like the ones they went to (more if they gave a good review, less after a bad one)
 //   2. what travellers with the same trips also chose ("collaborative filtering")
-//   3. what they marked as helpful or not helpful
-//   4. the guest rating
-// Every new trip, review or click changes the next result.
+//   3. places like the ones they saved with the heart
+//   4. what they marked as helpful or not helpful
+//   5. the guest rating
+// Every new trip, review, heart or click changes the next result.
 public final class Recommender {
 
     // hotelId is null for a flight. rating is 0 when there is no review.
@@ -28,6 +29,10 @@ public final class Recommender {
     record Feedback(String type, String id, String city, boolean helpful) {
     }
 
+    // what is for example "Sea View in Goa" or "a flight to Goa". hotelId is null for a flight.
+    record Saved(String what, String city, String hotelId) {
+    }
+
     record Suggestion(Candidate candidate, double score, String headline, List<String> why) {
     }
 
@@ -38,29 +43,34 @@ public final class Recommender {
     }
 
     static List<Suggestion> suggest(List<Visit> mine, List<Visit> others, List<Feedback> feedback,
-                                    List<Candidate> candidates) {
+                                    List<Saved> saved, List<Candidate> candidates) {
         Map<String, Double> tripTaste = new HashMap<>();
         mine.forEach(visit -> addTaste(tripTaste, visit.city(), weight(visit.rating())));
         Map<String, Double> clickTaste = new HashMap<>();
         feedback.forEach(f -> addTaste(clickTaste, f.city(), f.helpful() ? 1 : -0.5));
 
+        Map<String, Double> savedTaste = new HashMap<>();
+        saved.forEach(item -> addTaste(savedTaste, item.city(), 1));
+
         List<Suggestion> result = new ArrayList<>();
         for (Candidate candidate : candidates) {
-            if (!alreadyKnown(candidate, mine, feedback)) {
-                result.add(rate(candidate, mine, others, tripTaste, clickTaste));
+            if (!alreadyKnown(candidate, mine, feedback, saved)) {
+                result.add(rate(candidate, mine, others, saved, tripTaste, clickTaste, savedTaste));
             }
         }
         result.sort(Comparator.comparingDouble(Suggestion::score).reversed());
         return result;
     }
 
-    private static Suggestion rate(Candidate c, List<Visit> mine, List<Visit> others,
-                                   Map<String, Double> tripTaste, Map<String, Double> clickTaste) {
+    private static Suggestion rate(Candidate c, List<Visit> mine, List<Visit> others, List<Saved> saved,
+                                   Map<String, Double> tripTaste, Map<String, Double> clickTaste,
+                                   Map<String, Double> savedTaste) {
         double trips = match(tripTaste, c.city());
         double clicks = match(clickTaste, c.city());
+        double wishes = match(savedTaste, c.city());
         Similar similar = similarTravellers(c, mine, others);
         double rating = c.reviews() == 0 ? 0.6 : c.rating() / 5;
-        double score = 2 * trips + clicks + similar.score() + rating;
+        double score = 2 * trips + 1.5 * wishes + clicks + similar.score() + rating;
 
         List<String> why = new ArrayList<>();
         String headline = null;
@@ -71,6 +81,15 @@ public final class Recommender {
             headline = "You liked " + sharedTag + "! Try " + c.city() + ".";
             why.add(place.equals(c.city()) ? "One of your trips is to " + place + "."
                     : "One of your trips is to " + place + ". " + c.city() + " is also known for " + sharedTag + ".");
+        }
+        if (wishes > 0) {
+            String tag = bestTag(savedTaste, c.city());
+            Saved like = saved.stream().filter(item -> item.city().equals(c.city())).findFirst()
+                    .or(() -> saved.stream().filter(item -> Destinations.tags(item.city()).contains(tag)).findFirst())
+                    .orElseThrow();
+            why.add("You saved " + like.what() + ". " + (like.city().equals(c.city()) ? "This is in the same city."
+                    : c.city() + " is also known for " + tag + "."));
+            headline = headline == null ? "Because you saved " + like.what() + "." : headline;
         }
         if (similar.travellers() > 0) {
             String text = (similar.travellers() == 1 ? "1 traveller who shares" : similar.travellers() + " travellers who share")
@@ -146,11 +165,13 @@ public final class Recommender {
         return new Similar(travellers, Math.min(1.5, Math.log1p(points)), sample);
     }
 
-    private static boolean alreadyKnown(Candidate c, List<Visit> mine, List<Feedback> feedback) {
+    private static boolean alreadyKnown(Candidate c, List<Visit> mine, List<Feedback> feedback, List<Saved> saved) {
         boolean visited = mine.stream().anyMatch(v ->
                 c.type().equals("HOTEL") ? c.id().equals(v.hotelId()) : c.city().equals(v.city()));
         boolean unwanted = feedback.stream().anyMatch(f ->
                 !f.helpful() && f.type().equals(c.type()) && f.id().equals(c.id()));
-        return visited || unwanted;
+        boolean onTheList = saved.stream().anyMatch(item -> c.type().equals("HOTEL")
+                ? c.id().equals(item.hotelId()) : item.hotelId() == null && c.city().equals(item.city()));
+        return visited || unwanted || onTheList;
     }
 }

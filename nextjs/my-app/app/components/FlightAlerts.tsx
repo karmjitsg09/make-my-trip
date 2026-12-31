@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { refreshSaved, useSaved } from "../lib/saved";
 import { useSession } from "../lib/session";
 import { closeAlert, refreshTracking, useTracking } from "../lib/tracking";
 
-// On every page: asks for news about tracked flights and shows it in the corner.
+// On every page: asks for news about tracked flights and saved prices, and shows it in the corner.
 export default function FlightAlerts() {
   const { session } = useSession();
   const { flights, alerts } = useTracking();
@@ -22,15 +23,23 @@ export default function FlightAlerts() {
     return () => clearInterval(timer);
   }, [userId, tracking, demoRunning, pathname]);
 
+  const saving = useSaved().length > 0;
+  useEffect(() => {
+    refreshSaved().catch(() => {});
+    if (!userId || !saving) return;
+    const timer = setInterval(() => !document.hidden && refreshSaved().catch(() => {}), 60000);
+    return () => clearInterval(timer);
+  }, [userId, saving]);
+
   return (
-    <div role="status" aria-label="Flight news" className="fixed inset-x-4 bottom-4 z-40 grid gap-2 sm:left-auto sm:w-96">
+    <div role="status" aria-label="News" className="fixed inset-x-4 bottom-4 z-40 grid gap-2 sm:left-auto sm:w-96">
       {alerts.map((alert) => (
         <div key={alert.id} className="flex items-start gap-3 rounded-xl border border-marigold bg-white p-4 shadow-lg">
           <div className="min-w-0 flex-1">
             <p className="font-bold">{alert.title}</p>
             <p className="text-sm text-muted">{alert.text}</p>
-            <Link href="/status" onClick={() => closeAlert(alert.id)} className="link text-sm">
-              See the flight
+            <Link href={alert.href} onClick={() => closeAlert(alert.id)} className="link text-sm">
+              {alert.link}
             </Link>
           </div>
           <button type="button" onClick={() => closeAlert(alert.id)} className="size-11 shrink-0 rounded-lg text-xl hover:bg-mist" aria-label={`Close: ${alert.title}`}>

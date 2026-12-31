@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CABIN_NAMES, day, duration, rupees, time } from "../lib/format";
 import type { CabinType, Flight, ReviewSummary } from "../lib/types";
 import { RatingLink } from "./Rating";
+import SaveButton from "./SaveButton";
 
 export function FlightRoute({ flight }: { flight: Flight }) {
   return (
@@ -44,6 +45,7 @@ export default function FlightCard({ flight, seats, cabin, usualCabin, rating }:
             {day(flight.departureTime)}
             {flight.liveStatus === "DELAYED" && <strong className="ml-2 text-danger">Delayed</strong>}
           </p>
+          <SaveButton type="FLIGHT" targetId={flight.id} name={`${flight.flightNumber} on ${day(flight.departureTime)}`} />
         </div>
         <FlightRoute flight={flight} />
       </div>

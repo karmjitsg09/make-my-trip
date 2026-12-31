@@ -13,15 +13,16 @@ An internship project: a travel booking site inspired by MakeMyTrip.
 - Razorpay TEST mode payments (with server-side signature checks) or Demo payment fallback
 - Reviews of hotels and flights with stars, photos, replies, helpful votes and reports that an admin checks
 - Seat maps, seat and cabin upgrades, 360° room photos, a 3D room model, and saved seat and room preferences
-- Prices that change with holidays and demand, a price history graph and price freeze
+- Prices that change with holidays and demand, a price history graph, a fare calendar and price freeze
+- A saved list of hotels and flights, with a message when a price drops
 - Live flight status from our own practice feed, with delay reasons, new arrival times and notifications
-- Recommendations with a reason for each one, which learn from "Helpful" and "Not for me"
+- Recommendations with a reason for each one, which learn from saved places, "Helpful" and "Not for me"
 - Users can edit their profile, and admins can search the users
 - Automated tests
 - Website for phones, tablets and computers: search, results, hotel pages, login, booking, demo payment, my trips and profile
 - Admin pages to manage flights and hotels and see all bookings
 
-All six extra internship features are built. The site is not online yet. [DEPLOY.md](DEPLOY.md) explains how to put it online.
+All six extra internship features are built. The site is online at https://karmjit-travels.vercel.app. [DEPLOY.md](DEPLOY.md) explains how it was put online.
 
 ## Built with
 - Backend: Java 17, Spring Boot 4.1, Spring Security, MongoDB (`demo/demo`)
@@ -60,7 +61,8 @@ Useful files in `nextjs/my-app/app`:
 |---|---|
 | `lib/api.ts` | The only file that calls the backend |
 | `lib/session.ts` | Saves the login and tells pages who is logged in |
-| `lib/site.ts` | Site name, backend address, airports and cities |
+| `lib/site.ts` | Site name, backend address, airports, cities and their photos |
+| `lib/saved.ts` | The saved list and its price-drop messages |
 | `components/` | Parts shared by several pages |
 
 ## Where the login is stored
@@ -74,6 +76,8 @@ The login token is kept in the browser's `localStorage`, so a refresh does not l
 | Later, 3 days or more before the trip | 25% |
 | Later, less than 3 days before the trip | 0% |
 | Before paying | Nothing to refund |
+
+These rules are also shown on the booking page, before the user pays (`components/RefundPolicy.tsx`; change it together with the rules).
 
 A trip that has started cannot be cancelled. A hotel stay starts at 2 pm on the check-in day.
 The percentages are in `models/RefundRule.java` and the timing is in `services/RefundRules.java`.
@@ -108,6 +112,11 @@ since it was sent; the bank itself does not tell us. Public holidays are not cou
 The dates are in `services/TravelCalendar.java` and the percentages in `application.properties`. The page always shows
 what was added and why. Hotel prices are worked out for each night.
 
+The fare calendar shows the cheapest price of seven days around the chosen date, so the user can see which day is cheaper and why.
+
+A user can save up to 30 hotels and flights with the heart button. The site remembers the price of that moment and shows
+a message when the price is lower. It looks for new prices every minute while the website is open.
+
 A user can freeze up to 3 prices for 24 hours. They then pay the frozen price or today's price, whichever is lower.
 A freeze keeps the price, not the seat. With `DEMO_DATA=true`, the older part of each price graph is made up; it is
 dashed and labelled as sample data.
@@ -125,11 +134,12 @@ when the website is closed; that needs a push service.
 `services/Recommender.java` gives each hotel and city points for:
 1. being like the places the user booked (more after a good review, less after a bad one)
 2. being chosen by travellers who share a trip with the user (collaborative filtering)
-3. being like the things the user marked as helpful or not
-4. its guest rating
+3. being like the places the user saved with the heart button
+4. being like the things the user marked as helpful or not
+5. its guest rating
 
 The reasons for the points are the text behind "Why this recommendation?". The points are worked out again on every
-visit, so each new booking, review or click changes the result.
+visit, so each new booking, review, saved place or click changes the result.
 
 ## Make an admin
 Sign up on the website, then change that user's `role` from `USER` to `ADMIN` in the `Users` collection in MongoDB. Log out and in again to see the Admin link.
@@ -151,7 +161,10 @@ In `demo/demo`, run `.\mvnw.cmd test`. The tests do not use the real database.
 | GET | `/hotels`, `/hotels/{id}` | Everyone |
 | GET | `/flights/{id}/seats`, `/hotels/{id}/rooms` | Everyone |
 | GET | `/flights/{id}/price-history`, `/hotels/{id}/price-history` | Everyone |
+| GET | `/flights/fare-calendar` | Everyone |
 | GET | `/flights/live`, `/flights/{id}/status` | Everyone |
+| GET | `/saved` | Logged-in users |
+| PUT, DELETE | `/saved/{type}/{targetId}` | Logged-in users |
 | GET, POST | `/price-freezes` | Logged-in users |
 | DELETE | `/price-freezes/{id}` | Logged-in users (own only) |
 | GET, POST | `/tracking` | Logged-in users |
@@ -178,4 +191,4 @@ In `demo/demo`, run `.\mvnw.cmd test`. The tests do not use the real database.
 | DELETE | `/admin/reviews/{id}/replies/{replyId}` | Admins |
 
 ## Pictures and demo data
-The demo hotels are saved with simple drawings, and the website shows a real photo of a similar hotel instead (`HotelPicture.tsx`). The hotel photos and the home page photo are from Unsplash, free to use under the [Unsplash License](https://unsplash.com/license): Fabio Fistarol ([sagar-lehar-resort](https://unsplash.com/photos/qai_Clhyq0s)); Zoshua Colah ([coconut-lane-stay](https://unsplash.com/photos/kRGvZqCUIt4), [the-harbour-lantern](https://unsplash.com/photos/SXePqzrArfY), [garden-byte-hotel](https://unsplash.com/photos/awY6zBWL668)); Maverick Frame ([metro-nest-mumbai](https://unsplash.com/photos/-l1mdvHjaR4)); Dad hotel ([chandni-court-hotel](https://unsplash.com/photos/FCSDBKliyTQ)); Andreas Conrad FrontRowSociety ([rajpath-budget-inn](https://unsplash.com/photos/5uloPe0ltm0)); Ish Consul ([pearl-minar-suites](https://unsplash.com/photos/HzsNeQQqPkA)); Sasha Kaunas ([marina-breeze-hotel](https://unsplash.com/photos/xEaAoizNFV8)); Thilina Alagiyawanna ([howrah-heritage-house](https://unsplash.com/photos/jovr2uleMYg)); rashid khreiss ([pine-ridge-retreat](https://unsplash.com/photos/nB6kI5sxdVc)); Roberto Nickson ([hero](https://unsplash.com/photos/MA82mPIZeGI)). The 360° room photos in `nextjs/my-app/public/images/rooms` are by Greg Zaal from Poly Haven ([Cabin](https://polyhaven.com/a/cabin), [Hotel Room](https://polyhaven.com/a/hotel_room) and [Lythwood Room](https://polyhaven.com/a/lythwood_room)), free to use under CC0. They were made smaller for this website. The plane seat pictures in `nextjs/my-app/public/images/seats` are 3D pictures made with Blender for this project. All airlines, flight numbers and hotels in the demo data are made up.
+The demo hotels are saved with simple drawings, and the website shows a real photo of a similar hotel instead (`HotelPicture.tsx`). The hotel, city and background photos are from Unsplash, free to use under the [Unsplash License](https://unsplash.com/license): Fabio Fistarol ([sagar-lehar-resort](https://unsplash.com/photos/qai_Clhyq0s)); Zoshua Colah ([coconut-lane-stay](https://unsplash.com/photos/kRGvZqCUIt4), [the-harbour-lantern](https://unsplash.com/photos/SXePqzrArfY), [garden-byte-hotel](https://unsplash.com/photos/awY6zBWL668)); Maverick Frame ([metro-nest-mumbai](https://unsplash.com/photos/-l1mdvHjaR4)); Dad hotel ([chandni-court-hotel](https://unsplash.com/photos/FCSDBKliyTQ)); Andreas Conrad FrontRowSociety ([rajpath-budget-inn](https://unsplash.com/photos/5uloPe0ltm0)); Ish Consul ([pearl-minar-suites](https://unsplash.com/photos/HzsNeQQqPkA)); Sasha Kaunas ([marina-breeze-hotel](https://unsplash.com/photos/xEaAoizNFV8)); Thilina Alagiyawanna ([howrah-heritage-house](https://unsplash.com/photos/jovr2uleMYg)); rashid khreiss ([pine-ridge-retreat](https://unsplash.com/photos/nB6kI5sxdVc)). Backgrounds and cities: Manuinder Sekhon ([home](https://unsplash.com/photos/lAhhKIYEU6g)); Astra Liu ([flights](https://unsplash.com/photos/pEZ9uGCEdF4)); Zion C ([hotels](https://unsplash.com/photos/4Y7DTHX1ins)); Cemrecan Yurtman ([status](https://unsplash.com/photos/JQzCfFhhLzQ)); Udayaditya Barua ([trips](https://unsplash.com/photos/LNPMEcPdBcs)); Ravi Shekhar ([account](https://unsplash.com/photos/P0a6TT0CvKg)); alexey turenkov ([goa](https://unsplash.com/photos/bWJiSZjIgTM)); SIBY ([chennai](https://unsplash.com/photos/QXIBCvvA_jc)); Avijeet Si ([mumbai](https://unsplash.com/photos/DX6363L6m5o)); shalender kumar ([delhi](https://unsplash.com/photos/XjKaPInYVCM)); Aaron Antony Paul ([bengaluru](https://unsplash.com/photos/ymT1QvLdOp0)); Kanishq Kancharla ([hyderabad](https://unsplash.com/photos/pWH7AigRk18)); Paras Verma ([kolkata](https://unsplash.com/photos/KucspYX1Ft0)); Vivek ([manali](https://unsplash.com/photos/b3NqTsm5MCI)). The 360° room photos in `nextjs/my-app/public/images/rooms` are by Greg Zaal from Poly Haven ([Cabin](https://polyhaven.com/a/cabin), [Hotel Room](https://polyhaven.com/a/hotel_room) and [Lythwood Room](https://polyhaven.com/a/lythwood_room)), free to use under CC0. They were made smaller for this website. The plane seat pictures in `nextjs/my-app/public/images/seats` are 3D pictures made with Blender for this project. All airlines, flight numbers and hotels in the demo data are made up.

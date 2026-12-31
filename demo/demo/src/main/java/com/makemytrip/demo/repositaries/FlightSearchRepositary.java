@@ -12,6 +12,7 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
@@ -39,6 +40,11 @@ public class FlightSearchRepositary {
         return mongoTemplate.find(new Query(filters(request, Instant.now())).with(sort(request.sort())), Flight.class);
     }
 
+    // All flights of several days with one question to the database, for the fare calendar
+    public List<Flight> findFromDay(FlightSearchRequest request, LocalDate firstDay, int days) {
+        return mongoTemplate.find(new Query(filters(request, firstDay, days, Instant.now())), Flight.class);
+    }
+
     // number is empty or the start of a flight number, already checked to be letters and digits only.
     public List<Flight> findBetween(Instant from, Instant to, String number) {
         Criteria criteria = Criteria.where("active").is(true).and("departureTime").gte(from).lt(to);
@@ -53,6 +59,11 @@ public class FlightSearchRepositary {
     }
 
     static Criteria filters(FlightSearchRequest request, Instant now) {
+        return filters(request, request.date(), 1, now);
+    }
+
+    // firstDay is null when every date is fine.
+    static Criteria filters(FlightSearchRequest request, LocalDate firstDay, int days, Instant now) {
         Criteria criteria = Criteria.where("active").is(true)
                 .and("status").in(FlightStatus.SCHEDULED, FlightStatus.DELAYED);
 
@@ -64,12 +75,12 @@ public class FlightSearchRepositary {
         }
 
         // Flights that have already left are never shown.
-        if (request.date() == null) {
+        if (firstDay == null) {
             criteria = criteria.and("departureTime").gt(now);
         } else {
-            Instant dayStart = request.date().atStartOfDay(INDIA).toInstant();
-            Instant dayEnd = request.date().plusDays(1).atStartOfDay(INDIA).toInstant();
-            criteria = criteria.and("departureTime").gte(dayStart.isAfter(now) ? dayStart : now).lt(dayEnd);
+            Instant start = firstDay.atStartOfDay(INDIA).toInstant();
+            Instant end = firstDay.plusDays(days).atStartOfDay(INDIA).toInstant();
+            criteria = criteria.and("departureTime").gte(start.isAfter(now) ? start : now).lt(end);
         }
 
         // elemMatch: one single cabin must have the seats, the type and the price.

@@ -50,7 +50,7 @@ public class PriceEngine {
         int sold = cabin.getTotalSeats() - cabin.getAvailableSeats();
         List<PriceLine> adjustments = new ArrayList<>();
         for (Rule rule : rules(date, sold, cabin.getTotalSeats())) {
-            adjustments.add(new PriceLine(rule.label() + " (+" + rule.percent() + "%)",
+            adjustments.add(new PriceLine(text(rule),
                     percentOf(cabin.getPrice(), rule.percent())));
         }
         return new PriceQuote(twoDecimals(cabin.getPrice()), 1, adjustments);
@@ -72,6 +72,15 @@ public class PriceEngine {
             }
         }
         return new PriceQuote(twoDecimals(room.getPricePerNight()), nights.size(), adjustments);
+    }
+
+    // Why every flight costs more on this date. Null on ordinary days.
+    String calendarNote(LocalDate date) {
+        return rules(date, 0, 1).stream().map(this::text).findFirst().orElse(null);
+    }
+
+    private String text(Rule rule) {
+        return rule.label() + " (+" + rule.percent() + "%)";
     }
 
     int calendarPercent(LocalDate date) {

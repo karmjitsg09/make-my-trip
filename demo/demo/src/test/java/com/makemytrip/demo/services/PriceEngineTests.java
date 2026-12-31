@@ -66,6 +66,13 @@ class PriceEngineTests {
         assertThat(engine.calendarPercent(date)).isEqualTo(percent);
     }
 
+    @Test
+    void theFareCalendarSaysWhyADayCostsMore() {
+        assertThat(engine.calendarNote(LocalDate.of(2027, 1, 26))).isEqualTo("Holiday or peak dates (+20%)");
+        assertThat(engine.calendarNote(LocalDate.of(2027, 5, 10))).isEqualTo("Summer season (+10%)");
+        assertThat(engine.calendarNote(LocalDate.of(2027, 2, 10))).isNull();
+    }
+
     // Two ordinary nights and one holiday night
     @Test
     void aStayIsPricedNightByNight() {

@@ -6,9 +6,9 @@ import { getToken } from "./session";
 import type { FlightStatusInfo, StatusUpdate, TrackedFlight } from "./types";
 
 // The flights the user follows, shared by the header, the alerts and the flight status page.
-export type FlightAlert = { id: string; title: string; text: string };
+export type Alert = { id: string; title: string; text: string; href: string; link: string };
 
-type State = { flights: TrackedFlight[]; alerts: FlightAlert[] };
+type State = { flights: TrackedFlight[]; alerts: Alert[] };
 const NOTHING: State = { flights: [], alerts: [] };
 const LAST_ALERT = "travel_last_alert";
 const MOST_ALERTS = 3;
@@ -62,6 +62,12 @@ export async function markSeen() {
   setState({ flights: state.flights.map((tracked) => ({ ...tracked, unseen: 0 })) });
 }
 
+// A message in the corner. lib/saved.ts also uses it for price drops.
+export function showAlert(alert: Alert) {
+  setState({ alerts: [...state.alerts.filter((old) => old.id !== alert.id), alert].slice(-MOST_ALERTS) });
+  showNotification(alert);
+}
+
 export function closeAlert(id: string) {
   setState({ alerts: state.alerts.filter((alert) => alert.id !== id) });
 }
@@ -84,9 +90,10 @@ function announce(flights: TrackedFlight[]) {
     id: `${flight.flightId}-${update.at}`,
     title: `${flight.flightNumber}: ${update.title}`,
     text: [update.reason, `${flight.fromCode} to ${flight.toCode}, ${arrivalText(update)}`].filter(Boolean).join(". "),
+    href: "/status",
+    link: "See the flight",
   }));
-  setState({ alerts: [...state.alerts, ...alerts].slice(-MOST_ALERTS) });
-  alerts.slice(-MOST_ALERTS).forEach(showNotification);
+  alerts.slice(-MOST_ALERTS).forEach(showAlert);
 }
 
 function arrivalText(update: StatusUpdate): string {
@@ -99,7 +106,7 @@ function arrivalText(update: StatusUpdate): string {
 }
 
 // The small message from the browser itself. It also appears while another tab or program is in front.
-async function showNotification(alert: FlightAlert) {
+async function showNotification(alert: Alert) {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   try {
     const worker = await navigator.serviceWorker.register("/sw.js");

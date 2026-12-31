@@ -17,9 +17,7 @@ export default function Trips() {
 
   return (
     <div className="page max-w-3xl">
-      <h1 className="text-4xl">My trips</h1>
       <FrozenPrices />
-      <div className="mt-5" />
       {error && <ErrorBox error={error} onRetry={reload} />}
       {!error && !data && <Loading text="Loading your trips…" />}
       {data && data.items.length === 0 && (

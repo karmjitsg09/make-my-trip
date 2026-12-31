@@ -2,10 +2,13 @@ package com.makemytrip.demo;
 
 import com.makemytrip.demo.models.Hotel;
 import com.makemytrip.demo.models.RecommendationFeedback;
+import com.makemytrip.demo.models.BookingType;
+import com.makemytrip.demo.models.SavedItem;
 import com.makemytrip.demo.models.Users;
 import com.makemytrip.demo.repositaries.HotelRepositary;
 import com.makemytrip.demo.repositaries.RecommendationFeedbackRepositary;
 import com.makemytrip.demo.repositaries.ReviewAtomicRepositary;
+import com.makemytrip.demo.repositaries.SavedItemRepositary;
 import com.makemytrip.demo.repositaries.UserRepositary;
 import com.makemytrip.demo.repositaries.VisitRepositary;
 import com.makemytrip.demo.services.JwtService;
@@ -57,6 +60,8 @@ class RecommendationTests {
     private VisitRepositary visits;
     @MockitoBean
     private RecommendationFeedbackRepositary feedback;
+    @MockitoBean
+    private SavedItemRepositary savedItems;
 
     @BeforeEach
     void setUp() {
@@ -77,6 +82,20 @@ class RecommendationTests {
                 .andExpect(jsonPath("$[?(@.city == 'Goa')]").isEmpty())
                 .andExpect(jsonPath("$[?(@.type == 'DESTINATION' && @.city == 'Chennai')].toCode").value("MAA"))
                 .andExpect(jsonPath("$[?(@.type == 'DESTINATION' && @.city == 'Chennai')].fromCode").value("BLR"));
+    }
+
+    @Test
+    void savedHotelsChangeTheSuggestions() throws Exception {
+        when(visits.of("u1")).thenReturn(List.of());
+        SavedItem item = new SavedItem();
+        item.setType(BookingType.HOTEL);
+        item.setTargetId("g1");
+        item.setTitle("Goa Hotel");
+        item.setCity("Goa");
+        when(savedItems.findByUserIdOrderBySavedAtDesc("u1")).thenReturn(List.of(item));
+        mockMvc.perform(get("/recommendations").header("Authorization", token())).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].headline").value("Because you saved Goa Hotel in Goa."))
+                .andExpect(jsonPath("$[?(@.id == 'g1')]").isEmpty());
     }
 
     @Test

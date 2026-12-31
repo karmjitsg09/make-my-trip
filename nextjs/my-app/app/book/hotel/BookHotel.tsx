@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Empty, ErrorBox, FormError, Loading } from "../../components/Messages";
 import PriceNotes from "../../components/PriceNotes";
 import RoomView from "../../components/RoomView";
+import RefundPolicy from "../../components/RefundPolicy";
 import SaveChoice from "../../components/SaveChoice";
 import TravellerFields, { readTravellers } from "../../components/TravellerFields";
 import { day, nightsBetween, plural, rupees } from "../../lib/format";
@@ -116,6 +117,7 @@ export default function BookHotel() {
 
       <form id="travellers" onSubmit={submit} noValidate className="mt-6 grid scroll-mt-4 gap-5">
         <TravellerFields count={guests} error={error} />
+        <RefundPolicy type="HOTEL" />
         <FormError error={error} />
         <p className="text-muted">You’ll see the full price next. Your rooms are then held for 10 minutes.</p>
         <button className="btn btn-accent" disabled={busy}>

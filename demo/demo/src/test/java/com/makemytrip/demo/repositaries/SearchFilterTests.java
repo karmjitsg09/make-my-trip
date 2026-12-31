@@ -34,6 +34,16 @@ class SearchFilterTests {
     }
 
     @Test
+    void theFareCalendarAsksForSeveralDaysAtOnce() {
+        FlightSearchRequest request = new FlightSearchRequest("DEL", "BOM", LocalDate.of(2027, 1, 15),
+                1, null, null, null, null, null, null);
+        Document time = FlightSearchRepositary.filters(request, LocalDate.of(2027, 1, 12), 7, NOW)
+                .getCriteriaObject().get("departureTime", Document.class);
+        assertThat(time.get("$gte")).isEqualTo(Instant.parse("2027-01-11T18:30:00Z"));
+        assertThat(time.get("$lt")).isEqualTo(Instant.parse("2027-01-18T18:30:00Z"));
+    }
+
+    @Test
     void oneCabinMustMatchSeatsTypeAndPriceTogether() {
         Document filter = flightFilter(LocalDate.of(2027, 1, 15));
         assertThat(filter.get("fromCode")).isEqualTo("DEL");

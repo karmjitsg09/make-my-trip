@@ -6,13 +6,16 @@ import com.makemytrip.demo.dto.ReviewSummary;
 import com.makemytrip.demo.models.BookingType;
 import com.makemytrip.demo.models.Hotel;
 import com.makemytrip.demo.models.RecommendationFeedback;
+import com.makemytrip.demo.models.SavedItem;
 import com.makemytrip.demo.repositaries.HotelRepositary;
 import com.makemytrip.demo.repositaries.RecommendationFeedbackRepositary;
 import com.makemytrip.demo.repositaries.ReviewAtomicRepositary;
+import com.makemytrip.demo.repositaries.SavedItemRepositary;
 import com.makemytrip.demo.repositaries.VisitRepositary;
 import com.makemytrip.demo.services.Destinations.Destination;
 import com.makemytrip.demo.services.Recommender.Candidate;
 import com.makemytrip.demo.services.Recommender.Feedback;
+import com.makemytrip.demo.services.Recommender.Saved;
 import com.makemytrip.demo.services.Recommender.Suggestion;
 import com.makemytrip.demo.services.Recommender.Visit;
 import org.springframework.http.HttpStatus;
@@ -39,17 +42,20 @@ public class RecommendationServices {
     private final ReviewAtomicRepositary reviewAtomic;
     private final VisitRepositary visits;
     private final RecommendationFeedbackRepositary feedbackRepositary;
+    private final SavedItemRepositary savedItems;
 
     public RecommendationServices(
             HotelRepositary hotelRepositary,
             ReviewAtomicRepositary reviewAtomic,
             VisitRepositary visits,
-            RecommendationFeedbackRepositary feedbackRepositary
+            RecommendationFeedbackRepositary feedbackRepositary,
+            SavedItemRepositary savedItems
     ) {
         this.hotelRepositary = hotelRepositary;
         this.reviewAtomic = reviewAtomic;
         this.visits = visits;
         this.feedbackRepositary = feedbackRepositary;
+        this.savedItems = savedItems;
     }
 
     public List<RecommendationResponse> suggest(String userId) {
@@ -60,9 +66,11 @@ public class RecommendationServices {
         List<Feedback> feedback = clicks.stream()
                 .map(f -> new Feedback(f.getType(), f.getTargetId(), f.getCity(), f.isHelpful())).toList();
 
+        List<Saved> saved = savedItems.findByUserIdOrderBySavedAtDesc(userId).stream().map(this::toSaved).toList();
+
         Map<String, Hotel> hotels = hotelRepositary.findByActiveTrue().stream()
                 .collect(Collectors.toMap(Hotel::getId, Function.identity()));
-        List<Suggestion> best = Recommender.suggest(mine, others, feedback, candidates(hotels));
+        List<Suggestion> best = Recommender.suggest(mine, others, feedback, saved, candidates(hotels));
 
         String home = visits.homeAirport(userId);
         Set<String> helpful = clicks.stream().filter(RecommendationFeedback::isHelpful)
@@ -93,6 +101,12 @@ public class RecommendationServices {
 
     public void showHiddenAgain(String userId) {
         feedbackRepositary.deleteByUserIdAndHelpfulFalse(userId);
+    }
+
+    private Saved toSaved(SavedItem item) {
+        return item.getType() == BookingType.HOTEL
+                ? new Saved(item.getTitle() + " in " + item.getCity(), item.getCity(), item.getTargetId())
+                : new Saved("a flight to " + item.getCity(), item.getCity(), null);
     }
 
     private List<Candidate> candidates(Map<String, Hotel> hotels) {

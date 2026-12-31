@@ -9,6 +9,7 @@ import { ErrorBox, Loading } from "../../components/Messages";
 import { RatingLink } from "../../components/Rating";
 import Reviews from "../../components/Reviews";
 import RoomCard from "../../components/RoomCard";
+import SaveButton from "../../components/SaveButton";
 import { addDays, day, plural } from "../../lib/format";
 import { useApi, useToday } from "../../lib/hooks";
 import type { Hotel, RoomOffer } from "../../lib/types";
@@ -64,7 +65,10 @@ export default function HotelDetails({ id }: { id: string }) {
   return (
     <>
       <Stars count={hotel.starRating} />
-      <h1 className="text-4xl">{hotel.name}</h1>
+      <div className="flex items-start justify-between gap-4">
+        <h1 className="text-4xl sm:text-5xl">{hotel.name}</h1>
+        <SaveButton type="HOTEL" targetId={id} name={hotel.name} />
+      </div>
       <p className="text-muted">
         {hotel.address}
       </p>
