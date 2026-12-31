@@ -2,6 +2,7 @@ package com.makemytrip.demo.config;
 
 import com.makemytrip.demo.models.PriceChange;
 import com.makemytrip.demo.models.PriceFreeze;
+import com.makemytrip.demo.models.PushSubscription;
 import com.makemytrip.demo.models.RecommendationFeedback;
 import com.makemytrip.demo.models.SavedItem;
 import com.makemytrip.demo.models.TrackedFlight;
@@ -19,7 +20,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 
-// Indexes for price history, price freezes, tracked flights, saved items and recommendations
+// Indexes for price history, price freezes, tracked flights, notifications, saved items and recommendations
 @Component
 @Order(1)
 @ConditionalOnProperty("app.mongo.create-indexes")
@@ -47,6 +48,7 @@ public class ExtrasIndexSetup implements ApplicationRunner {
                     .on("userId", Direction.ASC).on("startedAt", Direction.DESC));
             mongoTemplate.indexOps(TrackedFlight.class).createIndex(new Index()
                     .on("expiresAt", Direction.ASC).expire(Duration.ZERO));
+            mongoTemplate.indexOps(PushSubscription.class).createIndex(new Index().on("userId", Direction.ASC));
             mongoTemplate.indexOps(SavedItem.class).createIndex(new Index()
                     .on("userId", Direction.ASC).on("savedAt", Direction.DESC));
             mongoTemplate.indexOps(SavedItem.class).createIndex(new Index()

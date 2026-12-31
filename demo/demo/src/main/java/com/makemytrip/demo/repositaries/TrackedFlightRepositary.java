@@ -18,4 +18,9 @@ public interface TrackedFlightRepositary extends MongoRepository<TrackedFlight, 
     @Query("{ 'userId': ?0 }")
     @Update("{ '$set': { 'seenAt': ?1 } }")
     void markSeen(String userId, Instant now);
+
+    // Marks this news as sent, in one step. The answer is 0 when it was sent already, so nobody gets it twice.
+    @Query("{ '_id': ?0, '$or': [ { 'pushedAt': null }, { 'pushedAt': { '$lt': ?1 } } ] }")
+    @Update("{ '$set': { 'pushedAt': ?1 } }")
+    long claimPush(String id, Instant newsAt);
 }

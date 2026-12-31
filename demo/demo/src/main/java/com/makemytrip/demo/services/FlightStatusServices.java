@@ -22,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -32,6 +33,8 @@ public class FlightStatusServices {
 
     private static final Logger log = LoggerFactory.getLogger(FlightStatusServices.class);
     private static final int MOST_TRACKED = 10;
+    private static final List<FlightStatus> BOARD_ORDER = List.of(FlightStatus.BOARDING, FlightStatus.DELAYED,
+            FlightStatus.CANCELLED, FlightStatus.DEPARTED, FlightStatus.SCHEDULED, FlightStatus.LANDED);
 
     // The demo flight: one real second is four minutes, so the journey takes about two minutes.
     private static final String DEMO = "DEMO";
@@ -60,11 +63,13 @@ public class FlightStatusServices {
         return statusOf(findOrThrow(flightId), Instant.now());
     }
 
-    // Flights that left in the last few hours or leave within a day
+    // Flights that left in the last few hours or leave within a day. Flights with news come first, landed ones last.
     public List<FlightStatusResponse> board(String number) {
         Instant now = Instant.now();
         return flightSearch.findBetween(now.minus(Duration.ofHours(6)), now.plus(Duration.ofHours(24)), number).stream()
-                .map(flight -> statusOf(flight, now)).toList();
+                .map(flight -> statusOf(flight, now))
+                .sorted(Comparator.<FlightStatusResponse>comparingInt(f -> BOARD_ORDER.indexOf(f.status()))
+                        .thenComparing(FlightStatusResponse::expectedDeparture)).toList();
     }
 
     static FlightStatusResponse statusOf(Flight flight, Instant now) {
@@ -72,7 +77,10 @@ public class FlightStatusServices {
     }
 
     public List<TrackedFlightResponse> tracked(String userId) {
-        Instant now = Instant.now();
+        return tracked(userId, Instant.now());
+    }
+
+    List<TrackedFlightResponse> tracked(String userId, Instant now) {
         List<TrackedFlight> mine = trackedFlights.findByUserIdOrderByStartedAtDesc(userId);
         List<String> ids = mine.stream().map(TrackedFlight::getFlightId).filter(id -> !id.equals(DEMO)).toList();
         Map<String, Flight> flights = ids.isEmpty() ? Map.of() : flightRepositary.findAllById(ids).stream()
@@ -192,7 +200,7 @@ public class FlightStatusServices {
         return new TrackedFlightResponse(status, unseen);
     }
 
-    private String id(String userId, String flightId) {
+    static String id(String userId, String flightId) {
         return userId + "|" + flightId;
     }
 

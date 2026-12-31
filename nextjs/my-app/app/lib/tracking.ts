@@ -87,7 +87,7 @@ function announce(flights: TrackedFlight[]) {
   localStorage.setItem(LAST_ALERT, String(news[news.length - 1].at));
 
   const alerts = news.map(({ flight, update }) => ({
-    id: `${flight.flightId}-${update.at}`,
+    id: `${flight.flightId}-${update.at}`, // the same as the tag in PushServices.java, so nothing shows twice
     title: `${flight.flightNumber}: ${update.title}`,
     text: [update.reason, `${flight.fromCode} to ${flight.toCode}, ${arrivalText(update)}`].filter(Boolean).join(". "),
     href: "/status",
@@ -106,12 +106,13 @@ function arrivalText(update: StatusUpdate): string {
 }
 
 // The small message from the browser itself. It also appears while another tab or program is in front.
+// When the website is closed, public/sw.js shows it (see lib/push.ts).
 async function showNotification(alert: Alert) {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   try {
     const worker = await navigator.serviceWorker.register("/sw.js");
     await navigator.serviceWorker.ready;
-    await worker.showNotification(alert.title, { body: alert.text, tag: alert.id, icon: "/icon.svg" });
+    await worker.showNotification(alert.title, { body: alert.text, tag: alert.id, icon: "/icon.svg", data: { url: alert.href } });
   } catch {
     // The message inside the page is still shown.
   }

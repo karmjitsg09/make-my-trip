@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
@@ -108,6 +109,27 @@ class FlightStatusTests {
         mockMvc.perform(get("/flights/live?number= nlg1 ")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].flightNumber").value("NLG101"));
         mockMvc.perform(get("/flights/live?number=NLG-1.*")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void flightsWithNewsComeFirstAndLandedFlightsLast() throws Exception {
+        when(flightSearch.findBetween(any(), any(), eq(""))).thenReturn(List.of(
+                flightNow("LANDED1", FlightStatus.LANDED, -5), flightNow("ONTIME1", FlightStatus.SCHEDULED, 2),
+                flightNow("FLYING1", FlightStatus.DEPARTED, -1), flightNow("DELAYED2", FlightStatus.DELAYED, 9),
+                flightNow("DELAYED1", FlightStatus.DELAYED, 8), flightNow("BOARDING1", FlightStatus.BOARDING, 1)));
+        mockMvc.perform(get("/flights/live")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].flightNumber").value(contains(
+                        "BOARDING1", "DELAYED1", "DELAYED2", "FLYING1", "ONTIME1", "LANDED1")));
+    }
+
+    private Flight flightNow(String number, FlightStatus status, int hoursFromNow) {
+        Flight f = new Flight();
+        f.setId(number);
+        f.setFlightNumber(number);
+        f.setDepartureTime(Instant.now().plus(Duration.ofHours(hoursFromNow)));
+        f.setArrivalTime(f.getDepartureTime().plus(Duration.ofHours(3)));
+        f.setUpdates(List.of(new FlightUpdate(Instant.now().minusSeconds(5), status, 0, null)));
+        return f;
     }
 
     @Test

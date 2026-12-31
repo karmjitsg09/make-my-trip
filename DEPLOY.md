@@ -69,7 +69,7 @@ Use a private window and also a phone:
 - [ ] Sign up, log in, choose a seat, use the demo payment, see the trip
 - [ ] Cancel the trip and see the refund
 - [ ] Price graph, price freeze and hotel rooms in 3D
-- [ ] Flight status: "Turn on notifications", then "Play a demo flight"
+- [ ] Flight status: "Turn on notifications", wait for "also when this site is closed", press "Play a demo flight", then close the tab. Messages should still arrive
 - [ ] Recommendations and "Why this recommendation?"
 - [ ] Admin pages work for the admin and not for a normal user (see "Make an admin" in the README)
 
@@ -85,6 +85,7 @@ Use a private window and also a phone:
 ## Good to know
 - **The free backend sleeps** after 15 minutes without visitors and needs about a minute to start. Open the site a few minutes before showing it.
   While it sleeps, unpaid bookings do not expire and demo refunds do not move on. They catch up when it wakes.
+  Notifications are not sent while it sleeps either.
 - Render gives 750 free hours a month, enough for one service. Without a payment card it stops the service at the limit.
 - Demo flights are added for the next 45 days each time the backend starts.
 - If your computer uses the same database, bookings you make at home also appear on the live site.

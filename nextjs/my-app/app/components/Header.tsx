@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { turnOffPush } from "../lib/push";
 import { priceDrop, useSaved } from "../lib/saved";
 import { clearSession, useSession } from "../lib/session";
 import { SITE_NAME } from "../lib/site";
@@ -30,7 +31,9 @@ export default function Header() {
   }
   if (session?.user.role === "ADMIN") links.push({ href: "/admin", label: "Admin", news: 0 });
 
-  function logOut() {
+  async function logOut() {
+    // Not longer than two seconds, also when the backend is asleep
+    await Promise.race([turnOffPush().catch(() => {}), new Promise((done) => setTimeout(done, 2000))]);
     clearSession();
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- on purpose:
     window.location.assign("/"); // a full reload also clears any private data on the page

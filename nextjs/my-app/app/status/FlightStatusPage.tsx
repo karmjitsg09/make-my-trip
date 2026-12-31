@@ -8,6 +8,7 @@ import { Empty, ErrorBox, Loading } from "../components/Messages";
 import { toApiError } from "../lib/api";
 import { day, time } from "../lib/format";
 import { useApi } from "../lib/hooks";
+import { turnOnPush, usePush } from "../lib/push";
 import { useSession } from "../lib/session";
 import { markSeen, startDemoFlight, useTracking } from "../lib/tracking";
 import type { FlightStatusInfo } from "../lib/types";
@@ -79,14 +80,28 @@ const noUpdates = () => () => {};
 function NotificationButton() {
   const saved = useSyncExternalStore(noUpdates, () => ("Notification" in window ? Notification.permission : "missing"), () => "missing");
   const [asked, setAsked] = useState("");
+  const push = usePush();
   const permission = asked || saved;
   if (permission === "missing") return null;
-  if (permission === "granted") return <p className="font-semibold text-good">Notifications are on</p>;
+  if (permission === "granted") {
+    return (
+      <p className="font-semibold text-good">
+        Notifications are on{push ? ", also when this site is closed" : " while this site is open"}
+      </p>
+    );
+  }
   if (permission === "denied") {
     return <p className="text-sm text-muted">Notifications are blocked. You can allow them in your browser’s site settings.</p>;
   }
   return (
-    <button type="button" className="btn" onClick={async () => setAsked(await Notification.requestPermission())}>
+    <button
+      type="button"
+      className="btn"
+      onClick={async () => {
+        setAsked(await Notification.requestPermission());
+        await turnOnPush();
+      }}
+    >
       Turn on notifications
     </button>
   );

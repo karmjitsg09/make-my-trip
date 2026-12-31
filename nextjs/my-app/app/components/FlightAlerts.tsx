@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { turnOnPush } from "../lib/push";
 import { refreshSaved, useSaved } from "../lib/saved";
 import { useSession } from "../lib/session";
 import { closeAlert, refreshTracking, useTracking } from "../lib/tracking";
@@ -22,6 +23,11 @@ export default function FlightAlerts() {
     const timer = setInterval(() => refreshTracking().catch(() => {}), demoRunning ? 4000 : 30000);
     return () => clearInterval(timer);
   }, [userId, tracking, demoRunning, pathname]);
+
+  // Does nothing until the user has pressed "Turn on notifications" once.
+  useEffect(() => {
+    if (userId) turnOnPush();
+  }, [userId]);
 
   const saving = useSaved().length > 0;
   useEffect(() => {

@@ -24,6 +24,9 @@ public class TrackedFlight {
     // Updates after this time are new for the user.
     private Instant seenAt;
 
+    // The newest update that was sent as a notification. Null when none was sent.
+    private Instant pushedAt;
+
     // MongoDB deletes it by itself after this time.
     private Instant expiresAt;
 }

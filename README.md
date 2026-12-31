@@ -15,7 +15,7 @@ An internship project: a travel booking site inspired by MakeMyTrip.
 - Seat maps, seat and cabin upgrades, 360° room photos, a 3D room model, and saved seat and room preferences
 - Prices that change with holidays and demand, a price history graph, a fare calendar and price freeze
 - A saved list of hotels and flights, with a message when a price drops
-- Live flight status from our own practice feed, with delay reasons, new arrival times and notifications
+- Live flight status from our own practice feed, with delay reasons, new arrival times and notifications, also when the website is closed
 - Recommendations with a reason for each one, which learn from saved places, "Helpful" and "Not for me"
 - Users can edit their profile, and admins can search the users
 - Automated tests
@@ -62,6 +62,7 @@ Useful files in `nextjs/my-app/app`:
 | `lib/api.ts` | The only file that calls the backend |
 | `lib/session.ts` | Saves the login and tells pages who is logged in |
 | `lib/site.ts` | Site name, backend address, airports, cities and their photos |
+| `lib/push.ts` | Turns on notifications for when the website is closed |
 | `lib/saved.ts` | The saved list and its price-drop messages |
 | `components/` | Parts shared by several pages |
 
@@ -127,8 +128,19 @@ on time, delayed with a reason, boarding, departed, a new arrival time and lande
 from the "Edit flight" page, and it then replaces the practice news.
 
 Paid flights are tracked by themselves. "Play a demo flight" shows a whole flight in about two minutes.
-Notifications arrive while the website is open in a browser tab, also when another tab is in front. They do not arrive
-when the website is closed; that needs a push service.
+The list "Flights today" starts with the flights that have news: boarding, delayed, cancelled and in the air.
+
+After "Turn on notifications", news about tracked flights also arrives when the website is closed:
+1. The browser gives the website an address at its own notification service (Google, Mozilla, Microsoft or Apple). The backend saves it.
+2. `services/PushJob.java` looks for news every 10 seconds and sends each piece of news once.
+3. `services/WebPush.java` locks the message, so only that browser can read it, and signs it with our key. The key pair is
+   made by itself the first time and saved in the database, so there is nothing to set up.
+4. `public/sw.js` runs in the background of the browser and shows the message.
+
+The browser itself must be running, and the backend must be awake. On the free Render plan the backend sleeps after
+15 minutes without visitors, and it sends nothing until someone opens the website again. News older than 2 hours is not sent.
+On an iPhone, notifications only work after adding the website to the Home Screen. Price drops of saved places are
+only shown while the website is open. Logging out stops the notifications in that browser.
 
 ## Recommendations
 `services/Recommender.java` gives each hotel and city points for:
@@ -137,6 +149,9 @@ when the website is closed; that needs a push service.
 3. being like the places the user saved with the heart button
 4. being like the things the user marked as helpful or not
 5. its guest rating
+
+With `DEMO_DATA=true`, the people behind the made-up reviews also count as travellers, so point 2 works for a new account
+after its first trip. The website then says "sample data".
 
 The reasons for the points are the text behind "Why this recommendation?". The points are worked out again on every
 visit, so each new booking, review, saved place or click changes the result.
@@ -170,6 +185,8 @@ In `demo/demo`, run `.\mvnw.cmd test`. The tests do not use the real database.
 | GET, POST | `/tracking` | Logged-in users |
 | POST | `/tracking/demo`, `/tracking/seen` | Logged-in users |
 | DELETE | `/tracking/{flightId}` | Logged-in users |
+| GET | `/push/key` | Logged-in users |
+| POST, DELETE | `/push/subscriptions` | Logged-in users |
 | GET | `/recommendations` | Logged-in users |
 | POST, DELETE | `/recommendations/feedback` | Logged-in users |
 | POST | `/admin/flights/{id}/status` | Admins |
