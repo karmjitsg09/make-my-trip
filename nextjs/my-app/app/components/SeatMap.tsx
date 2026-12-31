@@ -1,23 +1,29 @@
 "use client";
 
+import { Fragment } from "react";
 import { rupees } from "../lib/format";
 import { POSITION_NAMES } from "../lib/seats";
 import type { CabinSeats, Seat, SeatKind } from "../lib/types";
 
-const KINDS: Record<SeatKind, { name: string; style: string }> = {
-  STANDARD: { name: "Standard", style: "border-[#718785] bg-white" },
-  PREFERRED: { name: "Preferred, near the front", style: "border-peacock bg-[#cfe5e4]" },
-  EXTRA_LEGROOM: { name: "Extra legroom", style: "border-[#8a5a00] bg-marigold-soft" },
+const KINDS: Record<SeatKind, { name: string; picture: string }> = {
+  STANDARD: { name: "Standard", picture: "standard" },
+  PREFERRED: { name: "Preferred, near the front", picture: "preferred" },
+  EXTRA_LEGROOM: { name: "Extra legroom", picture: "legroom" },
 };
-const TAKEN = "border-line bg-[#dde5e4] text-[#8fa09e]";
 
 type Props = { cabin: CabinSeats; count: number; chosen: string[]; onChange: (seats: string[]) => void };
 
 export default function SeatMap({ cabin, count, chosen, onChange }: Props) {
-  const half = cabin.letters.length / 2;
+  const business = cabin.type === "BUSINESS";
+  const letters = cabin.letters.split("");
+  const half = letters.length / 2;
   const rows = new Map<number, Seat[]>();
   for (const seat of cabin.seats) rows.set(seat.row, [...(rows.get(seat.row) ?? []), seat]);
   const kinds = (Object.keys(KINDS) as SeatKind[]).filter((kind) => cabin.seats.some((seat) => seat.kind === kind));
+
+  // The widths match the cabin picture: a wall, seats, the aisle, seats and a wall.
+  const side = `repeat(${half}, minmax(0, ${business ? 78 : 56}fr))`;
+  const columns = `minmax(0, 25fr) ${side} minmax(0, ${business ? 74 : 50}fr) ${side} minmax(0, 25fr)`;
 
   // Choosing one seat too many swaps the first choice.
   function toggle(number: string) {
@@ -31,47 +37,73 @@ export default function SeatMap({ cabin, count, chosen, onChange }: Props) {
         {kinds.map((kind) => {
           const fee = cabin.seats.find((seat) => seat.kind === kind)!.fee;
           return (
-            <li key={kind} className="flex items-center gap-2">
-              <span aria-hidden className={`size-5 rounded border-2 ${KINDS[kind].style}`} />
+            <LegendItem key={kind} business={business} picture={KINDS[kind].picture}>
               {KINDS[kind].name}, {fee ? `+${rupees(fee)}` : "no extra cost"}
-            </li>
+            </LegendItem>
           );
         })}
-        <li className="flex items-center gap-2">
-          <span aria-hidden className={`grid size-5 place-items-center rounded border-2 text-xs ${TAKEN}`}>×</span> Taken
-        </li>
+        <LegendItem business={business} picture="chosen">Your choice</LegendItem>
+        <LegendItem business={business} picture="taken">Taken</LegendItem>
       </ul>
 
-      <div role="group" aria-label="Seat map" className="mx-auto mt-4 max-h-112 w-fit max-w-full overflow-auto rounded-t-[4rem] border-2 border-line bg-mist px-1 pb-4 pt-8 sm:px-5">
-        <p className="mb-3 text-center text-sm text-muted">Front of the plane</p>
-        <div className="grid gap-1.5">
-          {[...rows].map(([row, seats]) => (
-            <div key={row} className="flex items-center justify-center gap-1">
-              {cabin.letters.split("").map((letter, i) => {
-                const seat = seats.find((s) => s.letter === letter);
-                return (
-                  <div key={letter} className="contents">
-                    {i === half && <span className="w-6 text-center sm:w-7 text-sm text-muted">{row}</span>}
-                    {seat ? <SeatButton seat={seat} chosen={chosen.includes(seat.number)} onClick={() => toggle(seat.number)} /> : <span className="size-9 sm:size-10" />}
-                  </div>
-                );
-              })}
-            </div>
-          ))}
+      <div role="group" aria-label="Seat map" className="mx-auto mt-5 max-h-144 max-w-md overflow-y-auto">
+        <div className="rounded-t-[50%_9rem] bg-linear-to-r from-[#aeb9ba] via-white to-[#aeb9ba] px-2">
+          <p className="pb-5 pt-16 text-center text-sm font-semibold text-ink">Front of the plane</p>
+          <div className="grid gap-1 border-t-8 border-[#8d999b] bg-night bg-[url(/images/seats/cabin.webp)] bg-size-[100%_auto] bg-repeat-y pb-4 pt-6">
+            {[...rows].map(([row, seats], i) => (
+              <Fragment key={row}>
+                {/* The backend gives extra legroom to the first row and to the exit row */}
+                {i > 0 && seats[0].kind === "EXTRA_LEGROOM" && (
+                  <p className="flex justify-between px-[7%] pb-3 pt-4 text-xs font-bold text-white">
+                    <span className="bg-good px-2 py-0.5">← Exit</span>
+                    <span aria-hidden className="bg-good px-2 py-0.5">Exit →</span>
+                  </p>
+                )}
+                <div className="grid items-center" style={{ gridTemplateColumns: columns }}>
+                  <span />
+                  {letters.map((letter, column) => {
+                    const seat = seats.find((s) => s.letter === letter);
+                    return (
+                      <Fragment key={letter}>
+                        {column === half && <span className="text-center text-sm font-semibold text-white">{row}</span>}
+                        {seat ? (
+                          <SeatButton seat={seat} business={business} chosen={chosen.includes(seat.number)} onClick={() => toggle(seat.number)} />
+                        ) : (
+                          <span />
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                </div>
+              </Fragment>
+            ))}
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-function SeatButton({ seat, chosen, onClick }: { seat: Seat; chosen: boolean; onClick: () => void }) {
+const picture = (business: boolean, name: string) => ({
+  backgroundImage: `url(/images/seats/${business ? "business" : "economy"}-${name}.webp)`,
+});
+
+function LegendItem({ business, picture: name, children }: { business: boolean; picture: string; children: React.ReactNode }) {
+  return (
+    <li className="flex items-center gap-2">
+      <span aria-hidden className="h-10 w-7 bg-night bg-contain bg-center bg-no-repeat" style={picture(business, name)} />
+      <span>{children}</span>
+    </li>
+  );
+}
+
+function SeatButton({ seat, business, chosen, onClick }: { seat: Seat; business: boolean; chosen: boolean; onClick: () => void }) {
   const name = [
     `Seat ${seat.number}`,
     POSITION_NAMES[seat.position].toLowerCase(),
     seat.kind !== "STANDARD" && KINDS[seat.kind].name.toLowerCase(),
     seat.taken ? "taken" : seat.fee > 0 && `${rupees(seat.fee)} extra`,
   ].filter(Boolean).join(", ");
-  const style = chosen ? "border-peacock bg-peacock text-white" : seat.taken ? TAKEN : `${KINDS[seat.kind].style} hover:border-ink`;
   return (
     <button
       type="button"
@@ -80,9 +112,13 @@ function SeatButton({ seat, chosen, onClick }: { seat: Seat; chosen: boolean; on
       aria-pressed={chosen}
       aria-label={name}
       title={name}
-      className={`size-9 shrink-0 sm:size-10 cursor-pointer rounded-t-lg rounded-b border-2 text-sm font-semibold disabled:cursor-not-allowed ${style}`}
+      style={picture(business, chosen ? "chosen" : seat.taken ? "taken" : KINDS[seat.kind].picture)}
+      className={`relative cursor-pointer focus-visible:z-10 bg-size-[100%_100%] transition hover:brightness-115 disabled:cursor-not-allowed disabled:hover:brightness-100 ${business ? "aspect-3/5" : "aspect-14/25"}`}
     >
-      {seat.taken ? "×" : chosen ? "✓" : seat.letter}
+      {/* The seat letter is on the cloth of the headrest */}
+      <span className={`absolute inset-x-0 -translate-y-1/2 text-xs font-bold leading-none text-ink sm:text-sm sm:leading-none ${business ? "top-[86.5%]" : "top-[82.5%]"}`}>
+        {seat.taken ? "×" : chosen ? "✓" : seat.letter}
+      </span>
     </button>
   );
 }
